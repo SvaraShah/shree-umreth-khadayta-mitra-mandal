@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ivory: #F7F4EE;
+  --color-charcoal: #292820;
+  --color-bronze: #8B7355;
+  --color-sandstone: #E7E0D4;
+
+  --font-heading: "Cormorant Garamond", "Noto Serif Gujarati", Georgia, serif;
+  --font-body: "Inter", "Noto Sans Gujarati", system-ui, -apple-system, sans-serif;
+  --font-gujarati-heading: "Noto Serif Gujarati", serif;
+  --font-gujarati-body: "Noto Sans Gujarati", sans-serif;
+}
+
+:root {
+  --bg-primary: #F7F4EE;
+  --bg-secondary: #E7E0D4;
+  --text-primary: #292820;
+  --accent-bronze: #8B7355;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-heading);
+    color: var(--text-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-bronze);
+    outline-offset: 2px;
+  }
+}
