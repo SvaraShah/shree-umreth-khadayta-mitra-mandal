@@ -1,0 +1,94 @@
+import { PageBanner } from '../../components/common/PageBanner.jsx';
+import { ResponsiveImage } from '../../components/common/ResponsiveImage.jsx';
+import { CommitteeMemberCard } from '../../components/leadership/CommitteeMemberCard.jsx';
+import { Badge } from '../../components/ui/Badge.jsx';
+import { Container } from '../../components/ui/Container.jsx';
+import { Section } from '../../components/ui/Section.jsx';
+import { SectionHeading } from '../../components/ui/SectionHeading.jsx';
+import { StatusState } from '../../components/ui/StatusState.jsx';
+import { useLanguage } from '../../context/LanguageContext.jsx';
+import {
+  committeeMemberships as defaultMemberships,
+  currentCommitteeTerm as defaultTerm,
+  getPublishedCommitteeData,
+  persons as defaultPersons,
+  siteSettings,
+} from '../../data/content/mandalContent.js';
+
+export default function CommitteePage({
+  persons = defaultPersons,
+  memberships = defaultMemberships,
+  term = defaultTerm,
+}) {
+  const { language, t, resolveField, toLocalizedPath } = useLanguage();
+  const { term: activeTerm, members } = getPublishedCommitteeData(
+    persons,
+    memberships,
+    term
+  );
+
+  const termLabel = activeTerm ? resolveField(activeTerm.title) : null;
+
+  return (
+    <>
+      <PageBanner
+        title={t('committee.title')}
+        subtitle={t('committee.subtitle')}
+        backgroundImage={siteSettings.bannerImages.heritage}
+        lang={language}
+        breadcrumbs={[
+          { label: t('common.homeBreadcrumb'), to: toLocalizedPath('') },
+          { label: t('committee.title') },
+        ]}
+      />
+
+      <Section variant="ivory" spacing="lg">
+        <Container>
+          <div className="flex flex-col items-center gap-4 text-center">
+            <SectionHeading
+              eyebrow={t('committee.introEyebrow')}
+              title={t('committee.introTitle')}
+              description={t('committee.introDescription')}
+              align="center"
+              lang={language}
+            />
+            {termLabel && (
+              <Badge variant="accent" lang={termLabel.resolvedLang}>
+                {t('committee.tenureLabel')}: {termLabel.text}
+              </Badge>
+            )}
+          </div>
+
+          {activeTerm?.groupPhoto?.url && (
+            <div className="mx-auto mt-8 max-w-4xl">
+              <ResponsiveImage
+                src={activeTerm.groupPhoto.url}
+                alt={t('committee.groupPhotoLabel')}
+                aspect="landscape"
+                placeholderLabel={t('common.photoRequired')}
+                lang={language}
+              />
+            </div>
+          )}
+
+          {members.length === 0 ? (
+            <div className="mt-10">
+              <StatusState
+                variant="empty"
+                title={t('committee.emptyTitle')}
+                message={t('committee.emptyMessage')}
+                lang={language}
+              />
+            </div>
+          ) : (
+            <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {members.map((membership) => (
+                <CommitteeMemberCard key={membership._id} membership={membership} />
+              ))}
+            </div>
+          )}
+        </Container>
+      </Section>
+    </>
+  );
+}

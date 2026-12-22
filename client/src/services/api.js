@@ -21,11 +21,11 @@ apiClient.interceptors.response.use(
       error.message ||
       'Unable to communicate with the server.';
 
-    return Promise.reject({
-      message: normalizedMessage,
-      status: error.response?.status || null,
-      raw: error,
-    });
+    const normalizedError = new Error(normalizedMessage);
+    normalizedError.status = error.response?.status || null;
+    normalizedError.raw = error;
+
+    return Promise.reject(normalizedError);
   }
 );
 

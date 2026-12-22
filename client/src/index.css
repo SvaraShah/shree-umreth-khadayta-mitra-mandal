@@ -43,8 +43,51 @@
     color: var(--text-primary);
   }
 
+  html[data-lang="gu"] body {
+    font-family: var(--font-gujarati-body), var(--font-body);
+  }
+
+  html[data-lang="gu"] h1,
+  html[data-lang="gu"] h2,
+  html[data-lang="gu"] h3,
+  html[data-lang="gu"] h4 {
+    font-family: var(--font-gujarati-heading), var(--font-heading);
+  }
+
   :focus-visible {
     outline: 2px solid var(--accent-bronze);
     outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+@layer components {
+  .glass-ivory {
+    background-color: rgb(247 244 238 / 0.82);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgb(139 115 85 / 0.24);
+    box-shadow: 0 10px 30px -12px rgb(41 40 32 / 0.12);
+  }
+
+  .glass-charcoal {
+    background-color: rgb(41 40 32 / 0.84);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgb(231 224 212 / 0.18);
+    box-shadow: 0 14px 36px -14px rgb(41 40 32 / 0.35);
+  }
+
+  .glass-panel {
+    background-color: rgb(247 244 238 / 0.72);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgb(139 115 85 / 0.28);
+    box-shadow: 0 12px 32px -16px rgb(41 40 32 / 0.16);
   }
 }

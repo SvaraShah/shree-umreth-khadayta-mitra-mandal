@@ -39,7 +39,7 @@ shree-umreth-khadayta-mitra-mandal/
 ├── scripts/
 │   └── dev.mjs
 ├── .gitignore
-├── Agents.md
+├── AGENTS.md
 ├── Mandal_PRD.pdf
 ├── package.json
 └── README.md
