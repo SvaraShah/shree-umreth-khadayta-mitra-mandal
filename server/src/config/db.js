@@ -55,6 +55,7 @@ export const connectDatabase = async () => {
   try {
     await mongoose.connect(env.mongodbUri, {
       serverSelectionTimeoutMS: 10000,
+      family: 4,
     });
     return { connected: true, status: 'connected' };
   } catch (error) {
