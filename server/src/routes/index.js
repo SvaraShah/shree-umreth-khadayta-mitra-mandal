@@ -1,8 +1,17 @@
 import { Router } from 'express';
+import adminRoutes from './adminRoutes.js';
+import { createAuthRoutes } from './authRoutes.js';
 import healthRoutes from './healthRoutes.js';
+import { defaultAuthRateLimiters } from '../middleware/rateLimiters.js';
 
-const router = Router();
+export function createApiRoutes(authRateLimiters = defaultAuthRateLimiters) {
+  const router = Router();
 
-router.use('/health', healthRoutes);
+  router.use('/health', healthRoutes);
+  router.use('/auth', createAuthRoutes(authRateLimiters));
+  router.use('/admins', adminRoutes);
 
-export default router;
+  return router;
+}
+
+export default createApiRoutes();
