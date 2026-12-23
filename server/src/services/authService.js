@@ -48,7 +48,10 @@ export function serializeAdmin(admin) {
     fullName: admin.fullName,
     email: admin.email,
     isActive: Boolean(admin.isActive),
+    onboardingStatus: admin.onboardingStatus || 'completed',
     lastLoginAt: admin.lastLoginAt || null,
+    createdAt: admin.createdAt || null,
+    updatedAt: admin.updatedAt || null,
     role: role
       ? {
           id: role._id?.toString() || null,
@@ -104,6 +107,25 @@ export async function loginAdmin({
     });
 
     throw new ApiError(403, 'Administrator account is deactivated.');
+  }
+
+  if (admin.onboardingStatus === 'pending') {
+    await recordActivity({
+      actor: admin._id,
+      actorEmail: admin.email,
+      actorRole: admin.role?.name || '',
+      action: 'auth.login.blocked_pending',
+      resourceType: 'auth',
+      resourceId: admin._id.toString(),
+      summary: `Blocked login attempt for pending onboarding account ${admin.email}`,
+      metadata: { reason: 'onboarding_pending' },
+      ipAddress,
+    });
+
+    throw new ApiError(
+      403,
+      'Administrator onboarding is pending. Please complete password setup first.'
+    );
   }
 
   if (!admin.role) {
@@ -259,6 +281,15 @@ export async function refreshAdminSession({
       return { status: 'inactive' };
     }
 
+    if (admin.onboardingStatus === 'pending') {
+      await RefreshToken.updateMany(
+        { familyId: claimed.familyId, revokedAt: null },
+        { $set: { revokedAt: now, revokedReason: 'onboarding_pending' } },
+        { session }
+      );
+      return { status: 'onboarding_pending' };
+    }
+
     if (!admin.role) {
       return { status: 'invalid_role' };
     }
@@ -299,6 +330,12 @@ export async function refreshAdminSession({
   }
   if (outcome.status === 'inactive') {
     throw new ApiError(403, 'Administrator account is deactivated.');
+  }
+  if (outcome.status === 'onboarding_pending') {
+    throw new ApiError(
+      403,
+      'Administrator onboarding is pending. Please complete password setup first.'
+    );
   }
   if (outcome.status === 'invalid_role') {
     throw new ApiError(403, 'Administrator role configuration is invalid.');
@@ -398,7 +435,7 @@ export async function changeAdminPassword({
   });
 }
 
-function classifyDiagnosticError(error) {
+export function classifyDiagnosticError(error) {
   if (error instanceof ApiError) {
     if (error.statusCode === 503) return 'smtp_not_configured';
     if (error.statusCode === 502) return 'smtp_delivery_error';
@@ -441,6 +478,12 @@ export async function initiateAdminPasswordReset({
       'Cannot initiate password reset for a deactivated administrator.'
     );
   }
+  if (targetAdmin.onboardingStatus === 'pending') {
+    throw new ApiError(
+      400,
+      'Cannot initiate password reset while administrator onboarding is pending.'
+    );
+  }
 
   const rawResetToken = generateOpaqueToken(32);
   const tokenHash = hashToken(rawResetToken);
@@ -453,7 +496,7 @@ export async function initiateAdminPasswordReset({
 
   await runWithTransaction(async (session) => {
     await PasswordResetToken.updateMany(
-      { admin: targetAdmin._id, usedAt: null },
+      { admin: targetAdmin._id, purpose: 'reset', usedAt: null },
       { $set: { usedAt: now } },
       { session }
     );
@@ -463,6 +506,7 @@ export async function initiateAdminPasswordReset({
         {
           admin: targetAdmin._id,
           tokenHash,
+          purpose: 'reset',
           expiresAt,
           createdBy: actorAdmin._id,
         },
@@ -507,7 +551,7 @@ export async function initiateAdminPasswordReset({
     // tokens or concurrently consumed tokens cannot be clobbered.
     try {
       const updatedToken = await PasswordResetToken.findOneAndUpdate(
-        { tokenHash, usedAt: null },
+        { tokenHash, purpose: 'reset', usedAt: null },
         { $set: { usedAt: new Date() } }
       );
       tokenInvalidated = Boolean(updatedToken);
@@ -575,6 +619,7 @@ export async function completeAdminPasswordReset({
     const resetRecord = await PasswordResetToken.findOneAndUpdate(
       {
         tokenHash,
+        purpose: 'reset',
         usedAt: null,
         expiresAt: { $gt: now },
       },
@@ -597,6 +642,10 @@ export async function completeAdminPasswordReset({
 
     if (!admin.isActive) {
       return { status: 'inactive' };
+    }
+
+    if (admin.onboardingStatus === 'pending') {
+      return { status: 'onboarding_pending' };
     }
 
     admin.passwordHash = newHash;
@@ -630,7 +679,97 @@ export async function completeAdminPasswordReset({
   if (outcome.status === 'inactive') {
     throw new ApiError(403, 'Administrator account is deactivated.');
   }
+  if (outcome.status === 'onboarding_pending') {
+    throw new ApiError(
+      400,
+      'Administrator onboarding is pending. Please use the onboarding setup link.'
+    );
+  }
   if (outcome.status !== 'ok') {
     throw new ApiError(400, 'Password reset token is invalid, expired, or already used.');
   }
+}
+
+export async function completeAdminPasswordSetup({
+  token,
+  newPassword,
+  ipAddress = '',
+}) {
+  const tokenHash = hashToken(token);
+  const now = new Date();
+  const newHash = await hashPassword(newPassword);
+
+  const outcome = await runWithTransaction(async (session) => {
+    const setupRecord = await PasswordResetToken.findOneAndUpdate(
+      {
+        tokenHash,
+        purpose: 'setup',
+        usedAt: null,
+        expiresAt: { $gt: now },
+      },
+      { $set: { usedAt: now } },
+      { new: false, session }
+    );
+
+    if (!setupRecord) {
+      return { status: 'invalid_or_expired' };
+    }
+
+    const admin = await Admin.findById(setupRecord.admin)
+      .select('+passwordHash')
+      .populate('role')
+      .session(session);
+
+    if (!admin) {
+      return { status: 'admin_missing' };
+    }
+
+    if (!admin.isActive) {
+      return { status: 'inactive' };
+    }
+
+    if (admin.onboardingStatus !== 'pending') {
+      return { status: 'already_completed' };
+    }
+
+    admin.passwordHash = newHash;
+    admin.onboardingStatus = 'completed';
+    admin.tokenVersion += 1;
+    await admin.save({ session });
+
+    await RefreshToken.updateMany(
+      { admin: admin._id, revokedAt: null },
+      { $set: { revokedAt: now, revokedReason: 'onboarding_completed' } },
+      { session }
+    );
+
+    await recordActivity(
+      {
+        actor: admin._id,
+        actorEmail: admin.email,
+        actorRole: admin.role?.name || '',
+        action: 'auth.onboarding.complete',
+        resourceType: 'admin',
+        resourceId: admin._id.toString(),
+        summary: `Administrator ${admin.email} completed onboarding password setup`,
+        metadata: { onboardingStatus: 'completed' },
+        ipAddress,
+      },
+      session
+    );
+
+    return { status: 'ok', admin: serializeAdmin(admin) };
+  });
+
+  if (outcome.status === 'inactive') {
+    throw new ApiError(403, 'Administrator account is deactivated.');
+  }
+  if (outcome.status === 'already_completed') {
+    throw new ApiError(400, 'Administrator onboarding has already been completed.');
+  }
+  if (outcome.status !== 'ok') {
+    throw new ApiError(400, 'Password setup token is invalid, expired, or already used.');
+  }
+
+  return outcome.admin;
 }

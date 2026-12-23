@@ -34,6 +34,13 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
     throw new ApiError(403, 'Administrator account is deactivated.');
   }
 
+  if (admin.onboardingStatus === 'pending') {
+    throw new ApiError(
+      403,
+      'Administrator onboarding is pending. Please complete password setup first.'
+    );
+  }
+
   if (admin.tokenVersion !== Number(decoded.tv)) {
     throw new ApiError(401, 'Session has been invalidated. Please log in again.');
   }

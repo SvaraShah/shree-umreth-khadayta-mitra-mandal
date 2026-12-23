@@ -61,6 +61,7 @@ export async function createTestAdmin({
   password = 'StrongPassword!123',
   roleId,
   isActive = true,
+  onboardingStatus = 'completed',
   tokenVersion = 0,
 }) {
   const passwordHash = await hashPassword(password);
@@ -70,6 +71,7 @@ export async function createTestAdmin({
     passwordHash,
     role: roleId,
     isActive,
+    onboardingStatus,
     tokenVersion,
   });
 }

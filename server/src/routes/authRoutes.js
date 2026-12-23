@@ -6,6 +6,7 @@ import {
   logout,
   refresh,
   resetPassword,
+  setupPassword,
 } from '../controllers/authController.js';
 import { authenticate } from '../middleware/authMiddleware.js';
 import { createCsrfMiddleware } from '../middleware/csrfMiddleware.js';
@@ -15,6 +16,7 @@ import {
   changePasswordSchema,
   loginSchema,
   resetPasswordSchema,
+  setupPasswordSchema,
 } from '../validators/authValidators.js';
 
 export function createAuthRoutes(
@@ -54,6 +56,13 @@ export function createAuthRoutes(
     rateLimiters.passwordResetLimiter,
     validateRequest({ body: resetPasswordSchema }),
     resetPassword
+  );
+
+  router.post(
+    '/setup-password',
+    rateLimiters.passwordResetLimiter,
+    validateRequest({ body: setupPasswordSchema }),
+    setupPassword
   );
 
   return router;

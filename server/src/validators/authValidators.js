@@ -52,6 +52,17 @@ export const resetPasswordSchema = z
   })
   .strict();
 
+export const setupPasswordSchema = z
+  .object({
+    token: z
+      .string({ required_error: 'Setup token is required.' })
+      .trim()
+      .min(32, 'Setup token is invalid.')
+      .max(512, 'Setup token is invalid.'),
+    newPassword: passwordSchema,
+  })
+  .strict();
+
 export const adminIdParamsSchema = z
   .object({
     id: z

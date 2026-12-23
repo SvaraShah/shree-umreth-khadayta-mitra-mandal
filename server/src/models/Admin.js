@@ -36,6 +36,12 @@ const adminSchema = new mongoose.Schema(
       default: true,
       index: true,
     },
+    onboardingStatus: {
+      type: String,
+      enum: ['pending', 'completed'],
+      default: 'completed',
+      index: true,
+    },
     tokenVersion: {
       type: Number,
       default: 0,

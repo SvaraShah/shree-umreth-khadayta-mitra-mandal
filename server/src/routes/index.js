@@ -1,7 +1,10 @@
 import { Router } from 'express';
+import activityLogRoutes from './activityLogRoutes.js';
 import { createAdminRoutes } from './adminRoutes.js';
 import { createAuthRoutes } from './authRoutes.js';
+import dashboardRoutes from './dashboardRoutes.js';
 import healthRoutes from './healthRoutes.js';
+import roleRoutes from './roleRoutes.js';
 import { createCsrfMiddleware } from '../middleware/csrfMiddleware.js';
 import { defaultAuthRateLimiters } from '../middleware/rateLimiters.js';
 
@@ -14,6 +17,9 @@ export function createApiRoutes(
   router.use('/health', healthRoutes);
   router.use('/auth', createAuthRoutes(authRateLimiters, csrfMiddleware));
   router.use('/admins', createAdminRoutes(authRateLimiters));
+  router.use('/roles', roleRoutes);
+  router.use('/activity-logs', activityLogRoutes);
+  router.use('/dashboard', dashboardRoutes);
 
   return router;
 }

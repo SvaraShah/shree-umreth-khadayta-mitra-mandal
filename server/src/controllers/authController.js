@@ -1,6 +1,7 @@
 import {
   changeAdminPassword,
   completeAdminPasswordReset,
+  completeAdminPasswordSetup,
   getRefreshCookieClearOptions,
   getRefreshCookieOptions,
   initiateAdminPasswordReset,
@@ -138,5 +139,25 @@ export const resetPassword = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,
     message: 'Password has been reset successfully.',
+  });
+});
+
+export const setupPassword = asyncHandler(async (req, res) => {
+  const { token, newPassword } = req.body;
+
+  const admin = await completeAdminPasswordSetup({
+    token,
+    newPassword,
+    ipAddress: req.ip,
+  });
+
+  res.clearCookie(REFRESH_COOKIE_NAME, getRefreshCookieClearOptions());
+
+  res.status(200).json({
+    success: true,
+    message: 'Password setup completed. You may now log in.',
+    data: {
+      admin,
+    },
   });
 });

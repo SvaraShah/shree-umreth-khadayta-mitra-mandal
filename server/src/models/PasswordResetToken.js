@@ -14,6 +14,13 @@ const passwordResetTokenSchema = new mongoose.Schema(
       unique: true,
       trim: true,
     },
+    purpose: {
+      type: String,
+      enum: ['reset', 'setup'],
+      default: 'reset',
+      required: true,
+      index: true,
+    },
     expiresAt: {
       type: Date,
       required: true,
