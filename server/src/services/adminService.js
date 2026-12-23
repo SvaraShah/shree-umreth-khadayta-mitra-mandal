@@ -91,7 +91,6 @@ export async function createAdminWithOnboarding({
   const expiresAt = new Date(
     now.getTime() + ADMIN_SETUP_TTL_HOURS * 60 * 60 * 1000
   );
-  const setupUrl = buildAdminSetupUrl(rawSetupToken);
 
   let createdAdmin;
 
@@ -163,8 +162,10 @@ export async function createAdminWithOnboarding({
         session
       );
 
-      await adminDoc.populate('role');
-      return adminDoc;
+      const populatedAdmin = await Admin.findById(adminDoc._id)
+        .populate('role')
+        .session(session);
+      return populatedAdmin;
     });
   } catch (error) {
     if (error?.code === 11000) {
@@ -176,10 +177,32 @@ export async function createAdminWithOnboarding({
     throw error;
   }
 
+  await deliverOnboardingSetupEmail({
+    targetAdmin: createdAdmin,
+    rawSetupToken,
+    tokenHash,
+    correlationId,
+    actorAdmin,
+    ipAddress,
+  });
+
+  return serializeAdmin(createdAdmin);
+}
+
+async function deliverOnboardingSetupEmail({
+  targetAdmin,
+  rawSetupToken,
+  tokenHash,
+  correlationId,
+  actorAdmin,
+  ipAddress = '',
+}) {
+  const setupUrl = buildAdminSetupUrl(rawSetupToken);
+
   try {
     await sendAdminSetupEmail({
-      toEmail: createdAdmin.email,
-      fullName: createdAdmin.fullName,
+      toEmail: targetAdmin.email,
+      fullName: targetAdmin.fullName,
       setupUrl,
       expiresInHours: ADMIN_SETUP_TTL_HOURS,
     });
@@ -205,7 +228,7 @@ export async function createAdminWithOnboarding({
         correlationId,
         operation: 'admin_setup_token_invalidation',
         errorCategory: invalidationErrorCategory,
-        targetAdminId: createdAdmin._id.toString(),
+        targetAdminId: targetAdmin._id.toString(),
       });
     }
 
@@ -216,12 +239,12 @@ export async function createAdminWithOnboarding({
         actorRole: actorAdmin.role?.name || '',
         action: 'admin.onboarding.delivery_failed',
         resourceType: 'admin',
-        resourceId: createdAdmin._id.toString(),
-        summary: `Administrator onboarding email delivery failed for ${createdAdmin.email}`,
+        resourceId: targetAdmin._id.toString(),
+        summary: `Administrator onboarding email delivery failed for ${targetAdmin.email}`,
         metadata: {
           correlationId,
-          targetAdminId: createdAdmin._id.toString(),
-          targetEmail: createdAdmin.email,
+          targetAdminId: targetAdmin._id.toString(),
+          targetEmail: targetAdmin.email,
           reason: 'smtp_delivery_failed',
           cleanupSucceeded: tokenInvalidated,
           cleanupStatus: tokenInvalidationStatus,
@@ -237,14 +260,106 @@ export async function createAdminWithOnboarding({
         correlationId,
         operation: 'admin_onboarding_delivery_failure_audit',
         errorCategory: classifyDiagnosticError(auditError),
-        targetAdminId: createdAdmin._id.toString(),
+        targetAdminId: targetAdmin._id.toString(),
       });
     }
 
     throw emailError;
   }
+}
 
-  return serializeAdmin(createdAdmin);
+export async function resendAdminOnboardingSetup({
+  targetAdminId,
+  actorAdmin,
+  ipAddress = '',
+}) {
+  if (!mongoose.Types.ObjectId.isValid(targetAdminId)) {
+    throw new ApiError(400, 'Invalid administrator identifier.');
+  }
+
+  const rawSetupToken = generateOpaqueToken(32);
+  const tokenHash = hashToken(rawSetupToken);
+  const correlationId = generateFamilyId();
+  const now = new Date();
+  const expiresAt = new Date(
+    now.getTime() + ADMIN_SETUP_TTL_HOURS * 60 * 60 * 1000
+  );
+
+  const targetAdmin = await runWithTransaction(async (session) => {
+    const adminDoc = await Admin.findById(targetAdminId)
+      .populate('role')
+      .session(session);
+
+    if (!adminDoc) {
+      throw new ApiError(404, 'Administrator not found.');
+    }
+
+    if (!adminDoc.isActive) {
+      throw new ApiError(
+        400,
+        'Cannot resend onboarding setup for a deactivated administrator.'
+      );
+    }
+
+    if (adminDoc.onboardingStatus !== 'pending') {
+      throw new ApiError(
+        400,
+        'Administrator has already completed onboarding setup.'
+      );
+    }
+
+    await PasswordResetToken.updateMany(
+      { admin: adminDoc._id, purpose: 'setup', usedAt: null },
+      { $set: { usedAt: now } },
+      { session }
+    );
+
+    await PasswordResetToken.create(
+      [
+        {
+          admin: adminDoc._id,
+          tokenHash,
+          purpose: 'setup',
+          expiresAt,
+          createdBy: actorAdmin._id,
+        },
+      ],
+      { session }
+    );
+
+    await recordActivity(
+      {
+        actor: actorAdmin._id,
+        actorEmail: actorAdmin.email,
+        actorRole: actorAdmin.role?.name || '',
+        action: 'admin.onboarding.resend_initiate',
+        resourceType: 'admin',
+        resourceId: adminDoc._id.toString(),
+        summary: `Super Admin ${actorAdmin.email} resent onboarding setup for ${adminDoc.email}`,
+        metadata: {
+          correlationId,
+          targetAdminId: adminDoc._id.toString(),
+          targetEmail: adminDoc.email,
+          expiresAt: expiresAt.toISOString(),
+        },
+        ipAddress,
+      },
+      session
+    );
+
+    return adminDoc;
+  });
+
+  await deliverOnboardingSetupEmail({
+    targetAdmin,
+    rawSetupToken,
+    tokenHash,
+    correlationId,
+    actorAdmin,
+    ipAddress,
+  });
+
+  return serializeAdmin(targetAdmin);
 }
 
 export async function updateAdmin({

@@ -4,9 +4,9 @@ import { Role } from '../models/Role.js';
 import { ApiError } from '../utils/ApiError.js';
 
 /**
- * Prevents deactivation or demotion of the last active Super Admin account.
+ * Prevents deactivation or demotion of the last active, onboarded Super Admin account.
  * Acquires a transactional write lock on the shared super_admin Role document
- * before counting active Super Admins so concurrent mutations are serialized.
+ * before counting active completed Super Admins so concurrent mutations are serialized.
  */
 export async function assertNotLastActiveSuperAdmin({
   targetAdmin,
@@ -27,7 +27,8 @@ export async function assertNotLastActiveSuperAdmin({
     : String(targetAdmin.role);
 
   const isCurrentlySuperAdmin = targetRoleId === superAdminRole._id.toString();
-  if (!isCurrentlySuperAdmin || !targetAdmin.isActive) {
+  const isCompleted = targetAdmin.onboardingStatus !== 'pending';
+  if (!isCurrentlySuperAdmin || !targetAdmin.isActive || !isCompleted) {
     return;
   }
 
@@ -52,6 +53,7 @@ export async function assertNotLastActiveSuperAdmin({
     _id: { $ne: targetAdmin._id },
     role: superAdminRole._id,
     isActive: true,
+    onboardingStatus: { $ne: 'pending' },
   }).session(session);
 
   if (otherActiveSuperAdmins === 0) {

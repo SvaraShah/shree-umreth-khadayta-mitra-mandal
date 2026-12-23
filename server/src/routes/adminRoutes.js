@@ -3,6 +3,7 @@ import {
   createAdmin,
   getAdmins,
   patchAdmin,
+  resendAdminSetup,
 } from '../controllers/adminController.js';
 import { initiatePasswordReset } from '../controllers/authController.js';
 import { PERMISSIONS } from '../constants/rbac.js';
@@ -30,6 +31,7 @@ export function createAdminRoutes(rateLimiters = defaultAuthRateLimiters) {
   router.post(
     '/',
     validateRequest({ body: createAdminSchema }),
+    rateLimiters.adminCreateLimiter,
     createAdmin
   );
 
@@ -40,6 +42,13 @@ export function createAdminRoutes(rateLimiters = defaultAuthRateLimiters) {
       body: updateAdminSchema,
     }),
     patchAdmin
+  );
+
+  router.post(
+    '/:id/resend-setup',
+    validateRequest({ params: adminIdParamsSchema }),
+    rateLimiters.adminSetupResendLimiter,
+    resendAdminSetup
   );
 
   router.post(

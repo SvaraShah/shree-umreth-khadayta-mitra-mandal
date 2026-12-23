@@ -60,7 +60,7 @@ export function createAuthRoutes(
 
   router.post(
     '/setup-password',
-    rateLimiters.passwordResetLimiter,
+    rateLimiters.setupPasswordLimiter,
     validateRequest({ body: setupPasswordSchema }),
     setupPassword
   );

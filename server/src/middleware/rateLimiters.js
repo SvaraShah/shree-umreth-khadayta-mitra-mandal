@@ -63,6 +63,17 @@ export function createAuthRateLimiters() {
     ),
   });
 
+  const setupPasswordLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    validate: { xForwardedForHeader: false },
+    handler: createRateLimitHandler(
+      'Too many password setup attempts. Please try again after 15 minutes.'
+    ),
+  });
+
   const adminResetInitiateLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 5,
@@ -79,12 +90,42 @@ export function createAuthRateLimiters() {
     ),
   });
 
+  const adminCreateLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    validate: { xForwardedForHeader: false },
+    handler: createRateLimitHandler(
+      'Too many administrator creation requests from this IP. Please try again after 15 minutes.'
+    ),
+  });
+
+  const adminSetupResendLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    validate: { xForwardedForHeader: false },
+    keyGenerator: (req) => {
+      const ipKey = ipKeyGenerator(req.ip || '0.0.0.0');
+      const targetId = String(req.params?.id || 'unknown').toLowerCase();
+      return `${ipKey}:${targetId}`;
+    },
+    handler: createRateLimitHandler(
+      'Too many onboarding resend attempts for this administrator. Please try again after 15 minutes.'
+    ),
+  });
+
   return {
     loginIpLimiter,
     loginAccountLimiter,
     refreshLimiter,
     passwordResetLimiter,
+    setupPasswordLimiter,
     adminResetInitiateLimiter,
+    adminCreateLimiter,
+    adminSetupResendLimiter,
   };
 }
 

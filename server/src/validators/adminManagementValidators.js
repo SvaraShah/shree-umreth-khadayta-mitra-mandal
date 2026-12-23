@@ -2,7 +2,53 @@ import { z } from 'zod';
 import { SYSTEM_ROLES } from '../constants/rbac.js';
 
 const OBJECT_ID_REGEX = /^[a-fA-F0-9]{24}$/;
+const DATE_ONLY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 const ROLE_VALUES = Object.values(SYSTEM_ROLES);
+
+function parseDateQueryValue(rawValue, { endOfDay = false } = {}) {
+  const trimmed = String(rawValue).trim();
+  const dateOnlyMatch = trimmed.match(DATE_ONLY_REGEX);
+
+  if (dateOnlyMatch) {
+    const year = Number(dateOnlyMatch[1]);
+    const month = Number(dateOnlyMatch[2]);
+    const day = Number(dateOnlyMatch[3]);
+    const date = new Date(
+      Date.UTC(
+        year,
+        month - 1,
+        day,
+        endOfDay ? 23 : 0,
+        endOfDay ? 59 : 0,
+        endOfDay ? 59 : 0,
+        endOfDay ? 999 : 0
+      )
+    );
+
+    if (
+      date.getUTCFullYear() !== year ||
+      date.getUTCMonth() !== month - 1 ||
+      date.getUTCDate() !== day
+    ) {
+      return null;
+    }
+
+    return date;
+  }
+
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function createDateQuerySchema({ endOfDay = false } = {}) {
+  return z
+    .string()
+    .trim()
+    .refine((val) => parseDateQueryValue(val, { endOfDay }) !== null, {
+      message: 'Invalid date format.',
+    })
+    .transform((val) => parseDateQueryValue(val, { endOfDay }));
+}
 
 export const listAdminsQuerySchema = z
   .object({
@@ -69,14 +115,6 @@ export const updateAdminSchema = z
     }
   );
 
-const dateQuerySchema = z
-  .string()
-  .trim()
-  .refine((val) => !Number.isNaN(Date.parse(val)), {
-    message: 'Invalid date format.',
-  })
-  .transform((val) => new Date(val));
-
 export const listActivityLogsQuerySchema = z
   .object({
     page: z.coerce
@@ -98,8 +136,8 @@ export const listActivityLogsQuerySchema = z
       .regex(OBJECT_ID_REGEX, 'Invalid actor identifier.')
       .optional(),
     resourceType: z.string().trim().max(64).optional(),
-    fromDate: dateQuerySchema.optional(),
-    toDate: dateQuerySchema.optional(),
+    fromDate: createDateQuerySchema({ endOfDay: false }).optional(),
+    toDate: createDateQuerySchema({ endOfDay: true }).optional(),
     search: z.string().trim().max(120).optional(),
   })
   .strict()
