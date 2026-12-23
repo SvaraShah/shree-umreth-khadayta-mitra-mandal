@@ -1,0 +1,173 @@
+import mongoose from 'mongoose';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function isValidHttpUrl(value) {
+  if (typeof value !== 'string') {
+    return false;
+  }
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 1000) {
+    return false;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      Boolean(parsed.hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function nullableHttpUrlField() {
+  return {
+    type: String,
+    default: null,
+    trim: true,
+    maxlength: 1000,
+    validate: {
+      validator: (val) => val === null || isValidHttpUrl(val),
+      message: 'URL must be null or a valid http(s) URL.',
+    },
+  };
+}
+
+function nullableBilingualField(maxEn, maxGu) {
+  return {
+    en: {
+      type: String,
+      default: null,
+      trim: true,
+      maxlength: maxEn,
+    },
+    gu: {
+      type: String,
+      default: null,
+      trim: true,
+      maxlength: maxGu,
+    },
+  };
+}
+
+const mediaSlotSchema = new mongoose.Schema(
+  {
+    url: nullableHttpUrlField(),
+    publicId: {
+      type: String,
+      default: null,
+      trim: true,
+      maxlength: 300,
+    },
+    alt: {
+      en: { type: String, default: '', trim: true, maxlength: 200 },
+      gu: { type: String, default: '', trim: true, maxlength: 300 },
+    },
+  },
+  { _id: false }
+);
+
+const socialLinkSchema = new mongoose.Schema(
+  {
+    label: {
+      type: String,
+      required: true,
+      trim: true,
+      minlength: 1,
+      maxlength: 60,
+    },
+    url: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 1000,
+      validate: {
+        validator: isValidHttpUrl,
+        message: 'Social link URL must use http or https protocol.',
+      },
+    },
+  },
+  { _id: false }
+);
+
+const settingSchema = new mongoose.Schema(
+  {
+    key: {
+      type: String,
+      required: true,
+      unique: true,
+      default: 'site_settings',
+      enum: ['site_settings'],
+      immutable: true,
+      trim: true,
+    },
+    mandalName: {
+      en: { type: String, default: '', trim: true, maxlength: 160 },
+      gu: { type: String, default: '', trim: true, maxlength: 240 },
+    },
+    tagline: {
+      en: { type: String, default: '', trim: true, maxlength: 240 },
+      gu: { type: String, default: '', trim: true, maxlength: 360 },
+    },
+    establishmentYear: nullableBilingualField(80, 120),
+    officialLogo: {
+      type: mediaSlotSchema,
+      default: () => ({}),
+    },
+    heroBanner: {
+      type: mediaSlotSchema,
+      default: () => ({}),
+    },
+    aboutImage: {
+      type: mediaSlotSchema,
+      default: () => ({}),
+    },
+    bannerImages: {
+      heritage: {
+        type: mediaSlotSchema,
+        default: () => ({}),
+      },
+      diyas: {
+        type: mediaSlotSchema,
+        default: () => ({}),
+      },
+    },
+    contact: {
+      address: nullableBilingualField(500, 800),
+      phone: nullableBilingualField(60, 80),
+      email: {
+        type: String,
+        default: null,
+        trim: true,
+        lowercase: true,
+        maxlength: 254,
+        validate: {
+          validator: (val) => val === null || EMAIL_REGEX.test(val),
+          message: 'Contact email must be null or a valid email address.',
+        },
+      },
+      officeHours: nullableBilingualField(200, 300),
+      googleMapsUrl: nullableHttpUrlField(),
+      socialLinks: {
+        type: [socialLinkSchema],
+        default: [],
+        validate: {
+          validator: (links) => Array.isArray(links) && links.length <= 10,
+          message: 'Cannot store more than 10 social links.',
+        },
+      },
+    },
+    updatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null,
+    },
+  },
+  {
+    timestamps: true,
+    versionKey: false,
+  }
+);
+
+export const Setting = mongoose.model('Setting', settingSchema);

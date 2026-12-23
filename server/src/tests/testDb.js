@@ -4,8 +4,11 @@ import { createApp } from '../app.js';
 import { createAuthRateLimiters } from '../middleware/rateLimiters.js';
 import { ActivityLog } from '../models/ActivityLog.js';
 import { Admin } from '../models/Admin.js';
+import { Enquiry } from '../models/Enquiry.js';
+import { Page } from '../models/Page.js';
 import { PasswordResetToken } from '../models/PasswordResetToken.js';
 import { RefreshToken } from '../models/RefreshToken.js';
+import { Setting } from '../models/Setting.js';
 import { seedRoles } from '../scripts/seed.js';
 import { hashPassword } from '../utils/crypto.js';
 
@@ -26,6 +29,9 @@ export async function startTestDatabase() {
     RefreshToken.init(),
     PasswordResetToken.init(),
     ActivityLog.init(),
+    Setting.init(),
+    Page.init(),
+    Enquiry.init(),
   ]);
   await seedRoles();
 }
@@ -44,6 +50,9 @@ export async function resetTestDatabase() {
     RefreshToken.deleteMany({}),
     PasswordResetToken.deleteMany({}),
     ActivityLog.deleteMany({}),
+    Setting.deleteMany({}),
+    Page.deleteMany({}),
+    Enquiry.deleteMany({}),
   ]);
   return seedRoles();
 }
