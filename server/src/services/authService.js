@@ -398,6 +398,30 @@ export async function changeAdminPassword({
   });
 }
 
+function classifyDiagnosticError(error) {
+  if (error instanceof ApiError) {
+    if (error.statusCode === 503) return 'smtp_not_configured';
+    if (error.statusCode === 502) return 'smtp_delivery_error';
+    return 'operational_api_error';
+  }
+
+  const name = error?.name || '';
+  if (name === 'MongoNetworkError' || name === 'MongoServerSelectionError') {
+    return 'database_network_error';
+  }
+  if (name === 'MongoServerError') {
+    return 'database_server_error';
+  }
+  if (name === 'ValidationError' || name === 'CastError') {
+    return 'database_validation_error';
+  }
+  if (name === 'MongooseError') {
+    return 'database_error';
+  }
+
+  return 'unexpected_error';
+}
+
 export async function initiateAdminPasswordReset({
   targetAdminId,
   actorAdmin,
@@ -420,6 +444,7 @@ export async function initiateAdminPasswordReset({
 
   const rawResetToken = generateOpaqueToken(32);
   const tokenHash = hashToken(rawResetToken);
+  const correlationId = generateFamilyId();
   const now = new Date();
   const expiresAt = new Date(
     now.getTime() + env.passwordResetTtlMinutes * 60 * 1000
@@ -455,6 +480,7 @@ export async function initiateAdminPasswordReset({
         resourceId: targetAdmin._id.toString(),
         summary: `Super Admin ${actorAdmin.email} initiated password reset for ${targetAdmin.email}`,
         metadata: {
+          correlationId,
           targetAdminId: targetAdmin._id.toString(),
           targetEmail: targetAdmin.email,
           expiresAt: expiresAt.toISOString(),
@@ -475,7 +501,7 @@ export async function initiateAdminPasswordReset({
   } catch (emailError) {
     let tokenInvalidationStatus = 'failed';
     let tokenInvalidated = false;
-    let invalidationErrorMessage = null;
+    let invalidationErrorCategory = null;
 
     // Conditionally invalidate only this specific unused token so newer replacement
     // tokens or concurrently consumed tokens cannot be clobbered.
@@ -491,12 +517,13 @@ export async function initiateAdminPasswordReset({
     } catch (cleanupError) {
       tokenInvalidated = false;
       tokenInvalidationStatus = 'failed';
-      invalidationErrorMessage =
-        cleanupError?.message || 'Token invalidation database error.';
-      console.error(
-        '[Auth] Failed to invalidate undelivered password reset token:',
-        invalidationErrorMessage
-      );
+      invalidationErrorCategory = classifyDiagnosticError(cleanupError);
+      console.error('[Auth] Password reset cleanup failure', {
+        correlationId,
+        operation: 'password_reset_token_invalidation',
+        errorCategory: invalidationErrorCategory,
+        targetAdminId: targetAdmin._id.toString(),
+      });
     }
 
     try {
@@ -509,22 +536,26 @@ export async function initiateAdminPasswordReset({
         resourceId: targetAdmin._id.toString(),
         summary: `Password reset email delivery failed for ${targetAdmin.email}`,
         metadata: {
+          correlationId,
           targetAdminId: targetAdmin._id.toString(),
           targetEmail: targetAdmin.email,
           reason: 'smtp_delivery_failed',
           cleanupSucceeded: tokenInvalidated,
           cleanupStatus: tokenInvalidationStatus,
-          cleanupError: invalidationErrorMessage,
+          cleanupOperation: 'password_reset_token_invalidation',
+          cleanupErrorCategory: invalidationErrorCategory,
           deliveryStatusCode: emailError.statusCode || 502,
-          deliveryError: emailError.message || 'Email delivery failed.',
+          deliveryErrorCategory: classifyDiagnosticError(emailError),
         },
         ipAddress,
       });
     } catch (auditError) {
-      console.error(
-        '[Auth] Failed to record password reset delivery failure audit log:',
-        auditError?.message || 'Audit log persistence error.'
-      );
+      console.error('[Auth] Password reset audit failure', {
+        correlationId,
+        operation: 'password_reset_delivery_failure_audit',
+        errorCategory: classifyDiagnosticError(auditError),
+        targetAdminId: targetAdmin._id.toString(),
+      });
     }
 
     throw emailError;

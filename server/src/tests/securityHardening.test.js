@@ -380,20 +380,30 @@ describe('Milestone 3.1.1 Security Hardening Regression Suite', () => {
       action: 'admin.password_reset.delivery_failed',
       resourceId: targetA._id.toString(),
     });
+    expect(failureAuditA.metadata.correlationId).toBeTypeOf('string');
     expect(failureAuditA.metadata.cleanupSucceeded).toBe(true);
     expect(failureAuditA.metadata.cleanupStatus).toBe('invalidated');
     expect(failureAuditA.metadata.deliveryStatusCode).toBe(502);
-    expect(failureAuditA.metadata.deliveryError).toBe(
-      'Failed to deliver password reset email via SMTP.'
+    expect(failureAuditA.metadata.deliveryErrorCategory).toBe(
+      'smtp_delivery_error'
     );
 
-    // 2. SMTP failure when failure audit logging fails: original 502 error preserved & token invalidated.
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    // 2. SMTP failure when failure audit logging fails: original 502 error preserved,
+    // token invalidated, and raw DB error/URI never written to logs.
+    const sensitiveAuditError = new Error(
+      'mongodb+srv://auditUser:superSecretDbPass999@cluster0.mongodb.net/mandal?authSource=admin'
+    );
+    sensitiveAuditError.name = 'MongoNetworkError';
     const originalCreate = ActivityLog.create.bind(ActivityLog);
     const auditSpy = vi
       .spyOn(ActivityLog, 'create')
       .mockImplementation(async (doc, options) => {
         if (!Array.isArray(doc) && doc?.action === 'admin.password_reset.delivery_failed') {
-          throw new Error('Audit store temporarily unavailable');
+          throw sensitiveAuditError;
         }
         return originalCreate(doc, options);
       });
@@ -409,12 +419,36 @@ describe('Milestone 3.1.1 Security Hardening Regression Suite', () => {
       usedAt: null,
     });
     expect(activeTokensB).toBe(0);
+
+    const auditLogCalls = consoleErrorSpy.mock.calls.filter(
+      (call) => call[0] === '[Auth] Password reset audit failure'
+    );
+    expect(auditLogCalls).toHaveLength(1);
+    expect(auditLogCalls[0][1]).toEqual(
+      expect.objectContaining({
+        correlationId: expect.any(String),
+        operation: 'password_reset_delivery_failure_audit',
+        errorCategory: 'database_network_error',
+        targetAdminId: targetB._id.toString(),
+      })
+    );
+    expect(JSON.stringify(consoleErrorSpy.mock.calls)).not.toContain(
+      'superSecretDbPass999'
+    );
+    expect(JSON.stringify(consoleErrorSpy.mock.calls)).not.toContain(
+      'mongodb+srv://'
+    );
     auditSpy.mockRestore();
 
-    // 3. SMTP failure when token invalidation fails: original 502 error preserved & audit reports failed invalidation.
+    // 3. SMTP failure when token invalidation fails: original 502 error preserved,
+    // audit reports failed invalidation, and raw DB/token/credential error never logged.
+    const sensitiveCleanupError = new Error(
+      'Failed write on mongodb+srv://db:secretPass!@host token=rawTok123 Authorization: Bearer jwt.part.sig'
+    );
+    sensitiveCleanupError.name = 'MongoServerError';
     const invalidationSpy = vi
       .spyOn(PasswordResetToken, 'findOneAndUpdate')
-      .mockRejectedValueOnce(new Error('Token collection write failure'));
+      .mockRejectedValueOnce(sensitiveCleanupError);
 
     const resC = await request(app)
       .post(`/api/admins/${targetC._id}/reset-password`)
@@ -422,20 +456,47 @@ describe('Milestone 3.1.1 Security Hardening Regression Suite', () => {
     expect(resC.status).toBe(502);
     expect(resC.body.message).toBe('Failed to deliver password reset email via SMTP.');
 
+    const cleanupLogCalls = consoleErrorSpy.mock.calls.filter(
+      (call) => call[0] === '[Auth] Password reset cleanup failure'
+    );
+    expect(cleanupLogCalls).toHaveLength(1);
+    expect(cleanupLogCalls[0][1]).toEqual(
+      expect.objectContaining({
+        correlationId: expect.any(String),
+        operation: 'password_reset_token_invalidation',
+        errorCategory: 'database_server_error',
+        targetAdminId: targetC._id.toString(),
+      })
+    );
+    const serializedConsole = JSON.stringify(consoleErrorSpy.mock.calls);
+    expect(serializedConsole).not.toContain('secretPass!');
+    expect(serializedConsole).not.toContain('rawTok123');
+    expect(serializedConsole).not.toContain('Bearer');
+    expect(serializedConsole).not.toContain('mongodb+srv://');
+
     const failureAuditC = await ActivityLog.findOne({
       action: 'admin.password_reset.delivery_failed',
       resourceId: targetC._id.toString(),
     });
     expect(failureAuditC).not.toBeNull();
+    expect(failureAuditC.metadata.correlationId).toBe(
+      cleanupLogCalls[0][1].correlationId
+    );
     expect(failureAuditC.metadata.cleanupSucceeded).toBe(false);
     expect(failureAuditC.metadata.cleanupStatus).toBe('failed');
-    expect(failureAuditC.metadata.cleanupError).toBe(
-      'Token collection write failure'
+    expect(failureAuditC.metadata.cleanupOperation).toBe(
+      'password_reset_token_invalidation'
     );
-    expect(failureAuditC.metadata.deliveryError).toBe(
-      'Failed to deliver password reset email via SMTP.'
+    expect(failureAuditC.metadata.cleanupErrorCategory).toBe(
+      'database_server_error'
     );
+    expect(failureAuditC.metadata.deliveryErrorCategory).toBe(
+      'smtp_delivery_error'
+    );
+    expect(JSON.stringify(failureAuditC.toObject())).not.toContain('secretPass!');
+    expect(JSON.stringify(failureAuditC.toObject())).not.toContain('rawTok123');
     invalidationSpy.mockRestore();
+    consoleErrorSpy.mockRestore();
   });
 
   it('validates TRUST_PROXY and CLIENT_URL across dev and production configs and resists X-Forwarded-For spoofing', async () => {
