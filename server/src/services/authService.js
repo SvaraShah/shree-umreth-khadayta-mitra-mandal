@@ -473,28 +473,59 @@ export async function initiateAdminPasswordReset({
       expiresInMinutes: env.passwordResetTtlMinutes,
     });
   } catch (emailError) {
+    let tokenInvalidationStatus = 'failed';
+    let tokenInvalidated = false;
+    let invalidationErrorMessage = null;
+
     // Conditionally invalidate only this specific unused token so newer replacement
     // tokens or concurrently consumed tokens cannot be clobbered.
-    await PasswordResetToken.findOneAndUpdate(
-      { tokenHash, usedAt: null },
-      { $set: { usedAt: new Date() } }
-    );
+    try {
+      const updatedToken = await PasswordResetToken.findOneAndUpdate(
+        { tokenHash, usedAt: null },
+        { $set: { usedAt: new Date() } }
+      );
+      tokenInvalidated = Boolean(updatedToken);
+      tokenInvalidationStatus = updatedToken
+        ? 'invalidated'
+        : 'already_consumed_or_replaced';
+    } catch (cleanupError) {
+      tokenInvalidated = false;
+      tokenInvalidationStatus = 'failed';
+      invalidationErrorMessage =
+        cleanupError?.message || 'Token invalidation database error.';
+      console.error(
+        '[Auth] Failed to invalidate undelivered password reset token:',
+        invalidationErrorMessage
+      );
+    }
 
-    await recordActivity({
-      actor: actorAdmin._id,
-      actorEmail: actorAdmin.email,
-      actorRole: actorAdmin.role?.name || '',
-      action: 'admin.password_reset.delivery_failed',
-      resourceType: 'admin',
-      resourceId: targetAdmin._id.toString(),
-      summary: `Password reset email delivery failed for ${targetAdmin.email}`,
-      metadata: {
-        targetAdminId: targetAdmin._id.toString(),
-        targetEmail: targetAdmin.email,
-        reason: 'smtp_delivery_failed',
-      },
-      ipAddress,
-    });
+    try {
+      await recordActivity({
+        actor: actorAdmin._id,
+        actorEmail: actorAdmin.email,
+        actorRole: actorAdmin.role?.name || '',
+        action: 'admin.password_reset.delivery_failed',
+        resourceType: 'admin',
+        resourceId: targetAdmin._id.toString(),
+        summary: `Password reset email delivery failed for ${targetAdmin.email}`,
+        metadata: {
+          targetAdminId: targetAdmin._id.toString(),
+          targetEmail: targetAdmin.email,
+          reason: 'smtp_delivery_failed',
+          cleanupSucceeded: tokenInvalidated,
+          cleanupStatus: tokenInvalidationStatus,
+          cleanupError: invalidationErrorMessage,
+          deliveryStatusCode: emailError.statusCode || 502,
+          deliveryError: emailError.message || 'Email delivery failed.',
+        },
+        ipAddress,
+      });
+    } catch (auditError) {
+      console.error(
+        '[Auth] Failed to record password reset delivery failure audit log:',
+        auditError?.message || 'Audit log persistence error.'
+      );
+    }
 
     throw emailError;
   }

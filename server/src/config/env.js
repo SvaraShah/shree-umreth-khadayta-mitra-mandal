@@ -10,6 +10,8 @@ dotenv.config({ path: path.join(serverRoot, '.env') });
 
 const POSITIVE_INT_REGEX = /^[1-9]\d*$/;
 const MAX_TRUSTED_PROXY_HOPS = 10;
+const MIN_JWT_SECRET_LENGTH = 32;
+const EMAIL_ADDRESS_HINT_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function parseClientOrigins(rawOrigins, isProduction = false) {
   if (!rawOrigins || typeof rawOrigins !== 'string' || !rawOrigins.trim()) {
@@ -96,6 +98,85 @@ export function parseTrustProxy(rawValue, isProduction = false) {
   return hops;
 }
 
+function validateJwtAccessSecret(rawSecret, isProduction) {
+  const secret = typeof rawSecret === 'string' ? rawSecret.trim() : '';
+  if (isProduction && secret.length < MIN_JWT_SECRET_LENGTH) {
+    throw new Error(
+      `JWT_ACCESS_SECRET must be configured with at least ${MIN_JWT_SECRET_LENGTH} characters in production.`
+    );
+  }
+  return secret;
+}
+
+function validateFrontendResetUrl(rawUrl, isProduction) {
+  const trimmed = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+  if (!trimmed) {
+    if (isProduction) {
+      throw new Error(
+        'FRONTEND_RESET_URL must be explicitly configured in production.'
+      );
+    }
+    return 'http://localhost:5173/admin/reset-password';
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error('FRONTEND_RESET_URL must be a valid http(s) URL.');
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('FRONTEND_RESET_URL must use http or https protocol.');
+  }
+
+  return trimmed;
+}
+
+function parseSmtpConfig(rawEnv, isProduction) {
+  const host = (rawEnv.SMTP_HOST || '').trim();
+  const user = (rawEnv.SMTP_USER || '').trim();
+  const pass = rawEnv.SMTP_PASS || '';
+  const from = (rawEnv.EMAIL_FROM || '').trim();
+  const secure = parseBoolean(rawEnv.SMTP_SECURE, false);
+
+  let port = 587;
+  if (rawEnv.SMTP_PORT !== undefined && String(rawEnv.SMTP_PORT).trim() !== '') {
+    const rawPort = String(rawEnv.SMTP_PORT).trim();
+    if (!POSITIVE_INT_REGEX.test(rawPort)) {
+      throw new Error('SMTP_PORT must be a valid TCP port between 1 and 65535.');
+    }
+    port = Number.parseInt(rawPort, 10);
+    if (port < 1 || port > 65535) {
+      throw new Error('SMTP_PORT must be between 1 and 65535.');
+    }
+  }
+
+  if (isProduction) {
+    if (!host) {
+      throw new Error('SMTP_HOST must be configured in production.');
+    }
+    if (!from || (!EMAIL_ADDRESS_HINT_REGEX.test(from) && !/<[^>]+@[^>]+>/.test(from))) {
+      throw new Error('EMAIL_FROM must be a valid sender email address in production.');
+    }
+  }
+
+  if ((user && !pass) || (!user && pass)) {
+    throw new Error(
+      'SMTP_USER and SMTP_PASS must both be provided together when SMTP authentication is used.'
+    );
+  }
+
+  return {
+    host,
+    port,
+    secure,
+    user,
+    pass,
+    from,
+  };
+}
+
 const parsePositiveInt = (rawValue, fallback) => {
   const parsed = Number.parseInt(String(rawValue ?? ''), 10);
   return Number.isNaN(parsed) || parsed <= 0 ? fallback : parsed;
@@ -138,7 +219,10 @@ export function createEnvConfig(rawEnv = process.env) {
     mongodbUri: (rawEnv.MONGODB_URI || '').trim(),
     clientOrigins: parseClientOrigins(rawEnv.CLIENT_URL, isProduction),
 
-    jwtAccessSecret: (rawEnv.JWT_ACCESS_SECRET || '').trim(),
+    jwtAccessSecret: validateJwtAccessSecret(
+      rawEnv.JWT_ACCESS_SECRET,
+      isProduction
+    ),
     jwtAccessExpiresIn: (rawEnv.JWT_ACCESS_EXPIRES_IN || '15m').trim(),
     refreshTokenTtlDays: parsePositiveInt(rawEnv.REFRESH_TOKEN_TTL_DAYS, 7),
     passwordResetTtlMinutes: parsePositiveInt(
@@ -149,17 +233,11 @@ export function createEnvConfig(rawEnv = process.env) {
     cookieSameSite,
     cookieSecure,
 
-    smtp: {
-      host: (rawEnv.SMTP_HOST || '').trim(),
-      port: parsePositiveInt(rawEnv.SMTP_PORT, 587),
-      secure: parseBoolean(rawEnv.SMTP_SECURE, false),
-      user: (rawEnv.SMTP_USER || '').trim(),
-      pass: rawEnv.SMTP_PASS || '',
-      from: (rawEnv.EMAIL_FROM || '').trim(),
-    },
-    frontendResetUrl: (
-      rawEnv.FRONTEND_RESET_URL || 'http://localhost:5173/admin/reset-password'
-    ).trim(),
+    smtp: parseSmtpConfig(rawEnv, isProduction),
+    frontendResetUrl: validateFrontendResetUrl(
+      rawEnv.FRONTEND_RESET_URL,
+      isProduction
+    ),
   };
 }
 

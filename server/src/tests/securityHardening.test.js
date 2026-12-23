@@ -36,6 +36,17 @@ import {
   stopTestDatabase,
 } from './testDb.js';
 
+const VALID_PROD_ENV = Object.freeze({
+  NODE_ENV: 'production',
+  TRUST_PROXY: '1',
+  CLIENT_URL: 'https://mandal.example.org',
+  JWT_ACCESS_SECRET: 'prod-secret-at-least-thirty-two-characters-long-1234',
+  SMTP_HOST: 'smtp.example.org',
+  SMTP_PORT: '587',
+  EMAIL_FROM: 'no-reply@mandal.example.org',
+  FRONTEND_RESET_URL: 'https://mandal.example.org/admin/reset-password',
+});
+
 describe('Milestone 3.1.1 Security Hardening Regression Suite', () => {
   let app;
   let roles;
@@ -268,6 +279,165 @@ describe('Milestone 3.1.1 Security Hardening Regression Suite', () => {
     expect(remainingActiveSupers).toBe(1);
   });
 
+  it('serializes concurrent demotion of two active Super Admins so one remains active', async () => {
+    const superA = await createTestAdmin({
+      email: 'demote-a@mandal.test',
+      password: 'SuperPassword!123',
+      roleId: roles[SYSTEM_ROLES.SUPER_ADMIN]._id,
+      isActive: true,
+    });
+    const superB = await createTestAdmin({
+      email: 'demote-b@mandal.test',
+      password: 'SuperPassword!123',
+      roleId: roles[SYSTEM_ROLES.SUPER_ADMIN]._id,
+      isActive: true,
+    });
+    const contentRoleId = roles[SYSTEM_ROLES.CONTENT_ADMIN]._id;
+
+    const demoteAdmin = (target) =>
+      runWithTransaction(async (session) => {
+        const freshTarget = await Admin.findById(target._id).session(session);
+        await assertNotLastActiveSuperAdmin({
+          targetAdmin: freshTarget,
+          nextRoleId: contentRoleId,
+          session,
+        });
+        freshTarget.role = contentRoleId;
+        freshTarget.tokenVersion += 1;
+        await freshTarget.save({ session });
+      });
+
+    const results = await Promise.allSettled([
+      demoteAdmin(superA),
+      demoteAdmin(superB),
+    ]);
+
+    const fulfilled = results.filter((r) => r.status === 'fulfilled');
+    const rejected = results.filter((r) => r.status === 'rejected');
+
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0].reason.statusCode).toBe(409);
+    expect(rejected[0].reason.message).toContain('last active Super Admin');
+
+    const remainingSuperAdmins = await Admin.countDocuments({
+      role: roles[SYSTEM_ROLES.SUPER_ADMIN]._id,
+      isActive: true,
+    });
+    const demotedContentAdmins = await Admin.countDocuments({
+      role: contentRoleId,
+      isActive: true,
+    });
+    expect(remainingSuperAdmins).toBe(1);
+    expect(demotedContentAdmins).toBe(1);
+  });
+
+  it('preserves original SMTP error across cleanup success, audit failure, and token invalidation failure', async () => {
+    await createTestAdmin({
+      email: 'super@mandal.test',
+      password: 'SuperPassword!123',
+      roleId: roles[SYSTEM_ROLES.SUPER_ADMIN]._id,
+    });
+    const targetA = await createTestAdmin({
+      email: 'target-a@mandal.test',
+      password: 'TargetPassword!123',
+      roleId: roles[SYSTEM_ROLES.CONTENT_ADMIN]._id,
+    });
+    const targetB = await createTestAdmin({
+      email: 'target-b@mandal.test',
+      password: 'TargetPassword!123',
+      roleId: roles[SYSTEM_ROLES.CONTENT_ADMIN]._id,
+    });
+    const targetC = await createTestAdmin({
+      email: 'target-c@mandal.test',
+      password: 'TargetPassword!123',
+      roleId: roles[SYSTEM_ROLES.CONTENT_ADMIN]._id,
+    });
+
+    const superLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'super@mandal.test', password: 'SuperPassword!123' });
+    const superToken = superLogin.body.data.accessToken;
+
+    setEmailTransporter({
+      sendMail: vi.fn().mockRejectedValue(new Error('SMTP connection refused')),
+    });
+
+    // 1. SMTP failure with successful cleanup and accurate audit metadata.
+    const resA = await request(app)
+      .post(`/api/admins/${targetA._id}/reset-password`)
+      .set('Authorization', `Bearer ${superToken}`);
+    expect(resA.status).toBe(502);
+    expect(resA.body.message).toBe('Failed to deliver password reset email via SMTP.');
+
+    const activeTokensA = await PasswordResetToken.countDocuments({
+      admin: targetA._id,
+      usedAt: null,
+    });
+    expect(activeTokensA).toBe(0);
+
+    const failureAuditA = await ActivityLog.findOne({
+      action: 'admin.password_reset.delivery_failed',
+      resourceId: targetA._id.toString(),
+    });
+    expect(failureAuditA.metadata.cleanupSucceeded).toBe(true);
+    expect(failureAuditA.metadata.cleanupStatus).toBe('invalidated');
+    expect(failureAuditA.metadata.deliveryStatusCode).toBe(502);
+    expect(failureAuditA.metadata.deliveryError).toBe(
+      'Failed to deliver password reset email via SMTP.'
+    );
+
+    // 2. SMTP failure when failure audit logging fails: original 502 error preserved & token invalidated.
+    const originalCreate = ActivityLog.create.bind(ActivityLog);
+    const auditSpy = vi
+      .spyOn(ActivityLog, 'create')
+      .mockImplementation(async (doc, options) => {
+        if (!Array.isArray(doc) && doc?.action === 'admin.password_reset.delivery_failed') {
+          throw new Error('Audit store temporarily unavailable');
+        }
+        return originalCreate(doc, options);
+      });
+
+    const resB = await request(app)
+      .post(`/api/admins/${targetB._id}/reset-password`)
+      .set('Authorization', `Bearer ${superToken}`);
+    expect(resB.status).toBe(502);
+    expect(resB.body.message).toBe('Failed to deliver password reset email via SMTP.');
+
+    const activeTokensB = await PasswordResetToken.countDocuments({
+      admin: targetB._id,
+      usedAt: null,
+    });
+    expect(activeTokensB).toBe(0);
+    auditSpy.mockRestore();
+
+    // 3. SMTP failure when token invalidation fails: original 502 error preserved & audit reports failed invalidation.
+    const invalidationSpy = vi
+      .spyOn(PasswordResetToken, 'findOneAndUpdate')
+      .mockRejectedValueOnce(new Error('Token collection write failure'));
+
+    const resC = await request(app)
+      .post(`/api/admins/${targetC._id}/reset-password`)
+      .set('Authorization', `Bearer ${superToken}`);
+    expect(resC.status).toBe(502);
+    expect(resC.body.message).toBe('Failed to deliver password reset email via SMTP.');
+
+    const failureAuditC = await ActivityLog.findOne({
+      action: 'admin.password_reset.delivery_failed',
+      resourceId: targetC._id.toString(),
+    });
+    expect(failureAuditC).not.toBeNull();
+    expect(failureAuditC.metadata.cleanupSucceeded).toBe(false);
+    expect(failureAuditC.metadata.cleanupStatus).toBe('failed');
+    expect(failureAuditC.metadata.cleanupError).toBe(
+      'Token collection write failure'
+    );
+    expect(failureAuditC.metadata.deliveryError).toBe(
+      'Failed to deliver password reset email via SMTP.'
+    );
+    invalidationSpy.mockRestore();
+  });
+
   it('validates TRUST_PROXY and CLIENT_URL across dev and production configs and resists X-Forwarded-For spoofing', async () => {
     expect(parseTrustProxy(undefined, false)).toBe(false);
     expect(parseTrustProxy('false', false)).toBe(false);
@@ -283,12 +453,54 @@ describe('Milestone 3.1.1 Security Hardening Regression Suite', () => {
     expect(() => parseTrustProxy('loopback', false)).toThrow();
 
     expect(() =>
-      createEnvConfig({ NODE_ENV: 'production', TRUST_PROXY: '1' })
+      createEnvConfig({ ...VALID_PROD_ENV, CLIENT_URL: '' })
     ).toThrow('CLIENT_URL');
 
+    const shortSecret = 'too-short-secret-value-999';
+    let caughtJwtError;
+    try {
+      createEnvConfig({ ...VALID_PROD_ENV, JWT_ACCESS_SECRET: shortSecret });
+    } catch (err) {
+      caughtJwtError = err;
+    }
+    expect(caughtJwtError).toBeInstanceOf(Error);
+    expect(caughtJwtError.message).toContain('JWT_ACCESS_SECRET');
+    expect(caughtJwtError.message).not.toContain(shortSecret);
+
+    expect(() =>
+      createEnvConfig({ ...VALID_PROD_ENV, SMTP_HOST: '' })
+    ).toThrow('SMTP_HOST');
+
+    expect(() =>
+      createEnvConfig({ ...VALID_PROD_ENV, EMAIL_FROM: 'not-an-email' })
+    ).toThrow('EMAIL_FROM');
+
+    expect(() =>
+      createEnvConfig({ ...VALID_PROD_ENV, SMTP_PORT: '70000' })
+    ).toThrow('SMTP_PORT');
+
+    const leakedSmtpPass = 'super-secret-smtp-password-do-not-leak';
+    let caughtSmtpAuthError;
+    try {
+      createEnvConfig({ ...VALID_PROD_ENV, SMTP_PASS: leakedSmtpPass });
+    } catch (err) {
+      caughtSmtpAuthError = err;
+    }
+    expect(caughtSmtpAuthError).toBeInstanceOf(Error);
+    expect(caughtSmtpAuthError.message).toContain('SMTP_USER');
+    expect(caughtSmtpAuthError.message).not.toContain(leakedSmtpPass);
+
+    expect(() =>
+      createEnvConfig({ ...VALID_PROD_ENV, FRONTEND_RESET_URL: '' })
+    ).toThrow('FRONTEND_RESET_URL');
+
+    // Non-production development mode remains usable without production secrets.
+    const devConfig = createEnvConfig({ NODE_ENV: 'development' });
+    expect(devConfig.trustProxy).toBe(false);
+    expect(devConfig.clientOrigins).toEqual(['http://localhost:5173']);
+
     const prodConfig = createEnvConfig({
-      NODE_ENV: 'production',
-      TRUST_PROXY: '1',
+      ...VALID_PROD_ENV,
       CLIENT_URL: 'https://mandal.example.org/',
     });
     expect(prodConfig.trustProxy).toBe(1);
@@ -403,11 +615,7 @@ describe('Milestone 3.1.1 Security Hardening Regression Suite', () => {
     expect(badLogoutOrigin.status).toBe(403);
 
     // Production app enforcing Origin/Referer presence and exact allowlist.
-    const prodEnv = createEnvConfig({
-      NODE_ENV: 'production',
-      TRUST_PROXY: '1',
-      CLIENT_URL: 'https://mandal.example.org',
-    });
+    const prodEnv = createEnvConfig(VALID_PROD_ENV);
     const prodApp = createIsolatedApp({ envConfig: prodEnv });
 
     const missingProdOrigin = await request(prodApp)
