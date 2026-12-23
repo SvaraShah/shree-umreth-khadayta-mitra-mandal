@@ -746,4 +746,295 @@ describe('Milestone 3.2A.1 Security Corrections & Missing Coverage Suite', () =>
     });
     expect(directLog.action).toBe('test.direct');
   });
+
+  it('serializes concurrent POST /api/admins/:id/resend-setup requests with zero or one existing setup token', async () => {
+    await createTestAdmin({
+      email: 'super@mandal.test',
+      password: 'SuperPassword!123',
+      roleId: roles[SYSTEM_ROLES.SUPER_ADMIN]._id,
+    });
+    const superLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'super@mandal.test', password: 'SuperPassword!123' });
+    const superToken = superLogin.body.data.accessToken;
+
+    // Scenario A: Two simultaneous resends when ZERO unused setup tokens exist (e.g. after initial SMTP failure).
+    setEmailTransporter({
+      sendMail: vi.fn().mockRejectedValue(new Error('Initial SMTP outage')),
+    });
+    const failedInit = await request(app)
+      .post('/api/admins')
+      .set('Authorization', `Bearer ${superToken}`)
+      .send({
+        fullName: 'Concurrent Resend Zero',
+        email: 'concurrent-zero@mandal.test',
+        role: 'content_admin',
+      });
+    expect(failedInit.status).toBe(502);
+    const zeroTarget = await Admin.findOne({ email: 'concurrent-zero@mandal.test' });
+    expect(
+      await PasswordResetToken.countDocuments({
+        admin: zeroTarget._id,
+        purpose: 'setup',
+        usedAt: null,
+      })
+    ).toBe(0);
+
+    const issuedTokensZero = [];
+    setEmailTransporter({
+      sendMail: vi.fn(async (mail) => {
+        const match = mail.text.match(/token=([^&\s]+)/);
+        if (match) issuedTokensZero.push(decodeURIComponent(match[1]));
+        return { messageId: `zero-${issuedTokensZero.length}` };
+      }),
+    });
+
+    const [zeroRes1, zeroRes2] = await Promise.all([
+      request(app)
+        .post(`/api/admins/${zeroTarget._id}/resend-setup`)
+        .set('Authorization', `Bearer ${superToken}`),
+      request(app)
+        .post(`/api/admins/${zeroTarget._id}/resend-setup`)
+        .set('Authorization', `Bearer ${superToken}`),
+    ]);
+    expect(zeroRes1.status).toBe(200);
+    expect(zeroRes2.status).toBe(200);
+    expect(issuedTokensZero).toHaveLength(2);
+    expect(issuedTokensZero[0]).not.toBe(issuedTokensZero[1]);
+
+    const activeZeroTokens = await PasswordResetToken.find({
+      admin: zeroTarget._id,
+      purpose: 'setup',
+      usedAt: null,
+    });
+    expect(activeZeroTokens).toHaveLength(1);
+
+    const zeroWinningToken = issuedTokensZero.find(
+      (raw) => hashToken(raw) === activeZeroTokens[0].tokenHash
+    );
+    const zeroLosingToken = issuedTokensZero.find(
+      (raw) => hashToken(raw) !== activeZeroTokens[0].tokenHash
+    );
+    expect(zeroWinningToken).toBeTruthy();
+    expect(zeroLosingToken).toBeTruthy();
+
+    // Losing token was invalidated; winning token completes setup cleanly.
+    const loseSetupAttempt = await request(app)
+      .post('/api/auth/setup-password')
+      .send({ token: zeroLosingToken, newPassword: 'FinalPassword!123' });
+    expect(loseSetupAttempt.status).toBe(400);
+
+    const winSetupAttempt = await request(app)
+      .post('/api/auth/setup-password')
+      .send({ token: zeroWinningToken, newPassword: 'FinalPassword!123' });
+    expect(winSetupAttempt.status).toBe(200);
+    expect(winSetupAttempt.body.data.admin.onboardingStatus).toBe('completed');
+
+    const zeroAdminAfter = await Admin.findById(zeroTarget._id);
+    expect(zeroAdminAfter.onboardingStatus).toBe('completed');
+    expect(zeroAdminAfter.onboardingLockVersion).toBe(2);
+
+    const postSetupLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'concurrent-zero@mandal.test', password: 'FinalPassword!123' });
+    expect(postSetupLogin.status).toBe(200);
+
+    // Scenario B: Two simultaneous resends when ONE unused setup token already exists.
+    const sentOneFlow = [];
+    setEmailTransporter({
+      sendMail: vi.fn(async (mail) => {
+        const match = mail.text.match(/token=([^&\s]+)/);
+        if (match) sentOneFlow.push(decodeURIComponent(match[1]));
+        return { messageId: `one-${sentOneFlow.length}` };
+      }),
+    });
+    const initOne = await request(app)
+      .post('/api/admins')
+      .set('Authorization', `Bearer ${superToken}`)
+      .send({
+        fullName: 'Concurrent Resend One',
+        email: 'concurrent-one@mandal.test',
+        role: 'events_gallery_admin',
+      });
+    expect(initOne.status).toBe(201);
+    const oneTargetId = initOne.body.data.admin.id;
+    const initialTokenOne = sentOneFlow[0];
+
+    const [oneRes1, oneRes2] = await Promise.all([
+      request(app)
+        .post(`/api/admins/${oneTargetId}/resend-setup`)
+        .set('Authorization', `Bearer ${superToken}`),
+      request(app)
+        .post(`/api/admins/${oneTargetId}/resend-setup`)
+        .set('Authorization', `Bearer ${superToken}`),
+    ]);
+    expect(oneRes1.status).toBe(200);
+    expect(oneRes2.status).toBe(200);
+    expect(sentOneFlow).toHaveLength(3);
+
+    const activeOneTokens = await PasswordResetToken.find({
+      admin: oneTargetId,
+      purpose: 'setup',
+      usedAt: null,
+    });
+    expect(activeOneTokens).toHaveLength(1);
+    expect(activeOneTokens[0].tokenHash).not.toBe(hashToken(initialTokenOne));
+
+    const winningOneToken = sentOneFlow
+      .slice(1)
+      .find((raw) => hashToken(raw) === activeOneTokens[0].tokenHash);
+    expect(winningOneToken).toBeTruthy();
+    expect(
+      (
+        await request(app)
+          .post('/api/auth/setup-password')
+          .send({ token: initialTokenOne, newPassword: 'FinalPassword!456' })
+      ).status
+    ).toBe(400);
+    expect(
+      (
+        await request(app)
+          .post('/api/auth/setup-password')
+          .send({ token: winningOneToken, newPassword: 'FinalPassword!456' })
+      ).status
+    ).toBe(200);
+  });
+
+  it('runs adminCreateLimiter before body validation and rejects impossible calendar dates across ISO formats and cross-day boundaries', async () => {
+    await createTestAdmin({
+      email: 'super@mandal.test',
+      password: 'SuperPassword!123',
+      roleId: roles[SYSTEM_ROLES.SUPER_ADMIN]._id,
+    });
+    await createTestAdmin({
+      email: 'content@mandal.test',
+      password: 'ContentPassword!123',
+      roleId: roles[SYSTEM_ROLES.CONTENT_ADMIN]._id,
+    });
+
+    const superLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'super@mandal.test', password: 'SuperPassword!123' });
+    const superToken = superLogin.body.data.accessToken;
+
+    const contentLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'content@mandal.test', password: 'ContentPassword!123' });
+    const contentToken = contentLogin.body.data.accessToken;
+
+    // 1. Auth & RBAC run before adminCreateLimiter, and adminCreateLimiter runs before body validation.
+    expect((await request(app).post('/api/admins').send({})).status).toBe(401);
+    expect(
+      (
+        await request(app)
+          .post('/api/admins')
+          .set('Authorization', `Bearer ${contentToken}`)
+          .send({})
+      ).status
+    ).toBe(403);
+
+    for (let i = 0; i < 10; i += 1) {
+      const invalidRes = await request(app)
+        .post('/api/admins')
+        .set('Authorization', `Bearer ${superToken}`)
+        .send({ fullName: 'X' });
+      expect(invalidRes.status).toBe(400);
+    }
+    const eleventhInvalid = await request(app)
+      .post('/api/admins')
+      .set('Authorization', `Bearer ${superToken}`)
+      .send({ fullName: 'X' });
+    expect(eleventhInvalid.status).toBe(429);
+
+    // 2. Reject impossible calendar dates in both YYYY-MM-DD and full ISO datetime formats.
+    const invalidDates = [
+      '2026-02-29',
+      '2026-02-30T10:00:00Z',
+      '2026-04-31T10:00:00Z',
+      '2026-02-29T10:00:00Z',
+      '2026-04-31',
+      '2026-13-01',
+      '2026-12-31T25:00:00Z',
+    ];
+    for (const badDate of invalidDates) {
+      expect(
+        (
+          await request(app)
+            .get(`/api/activity-logs?fromDate=${encodeURIComponent(badDate)}`)
+            .set('Authorization', `Bearer ${superToken}`)
+        ).status
+      ).toBe(400);
+      expect(
+        (
+          await request(app)
+            .get(`/api/activity-logs?toDate=${encodeURIComponent(badDate)}`)
+            .set('Authorization', `Bearer ${superToken}`)
+        ).status
+      ).toBe(400);
+    }
+
+    // 3. Leap year, month/year boundary, timezone-offset ISO, and cross-day filtering.
+    await ActivityLog.create([
+      {
+        actorEmail: 'leap@mandal.test',
+        actorRole: SYSTEM_ROLES.SUPER_ADMIN,
+        action: 'audit.boundary.check',
+        resourceType: 'admin',
+        summary: 'Leap day event',
+        createdAt: new Date('2024-02-29T12:00:00.000Z'),
+      },
+      {
+        actorEmail: 'yearend@mandal.test',
+        actorRole: SYSTEM_ROLES.SUPER_ADMIN,
+        action: 'audit.boundary.check',
+        resourceType: 'admin',
+        summary: 'New years eve event',
+        createdAt: new Date('2026-12-31T23:59:59.500Z'),
+      },
+      {
+        actorEmail: 'newyear@mandal.test',
+        actorRole: SYSTEM_ROLES.SUPER_ADMIN,
+        action: 'audit.boundary.check',
+        resourceType: 'admin',
+        summary: 'New years day event',
+        createdAt: new Date('2027-01-01T00:00:00.500Z'),
+      },
+      {
+        actorEmail: 'nextday@mandal.test',
+        actorRole: SYSTEM_ROLES.SUPER_ADMIN,
+        action: 'audit.boundary.check',
+        resourceType: 'admin',
+        summary: 'Excluded next day midnight',
+        createdAt: new Date('2027-01-02T00:00:00.000Z'),
+      },
+    ]);
+
+    const leapRes = await request(app)
+      .get('/api/activity-logs?fromDate=2024-02-29&toDate=2024-02-29T23:59:59.999Z&action=audit.boundary.check')
+      .set('Authorization', `Bearer ${superToken}`);
+    expect(leapRes.status).toBe(200);
+    expect(leapRes.body.data.logs).toHaveLength(1);
+    expect(leapRes.body.data.logs[0].actorEmail).toBe('leap@mandal.test');
+
+    const crossYearRes = await request(app)
+      .get('/api/activity-logs?fromDate=2026-12-31&toDate=2027-01-01&action=audit.boundary.check')
+      .set('Authorization', `Bearer ${superToken}`);
+    expect(crossYearRes.status).toBe(200);
+    expect(crossYearRes.body.data.logs.map((l) => l.actorEmail).sort()).toEqual([
+      'newyear@mandal.test',
+      'yearend@mandal.test',
+    ]);
+
+    // Valid ISO with timezone offset (-05:00 on 2026-12-31T18:59:59-05:00 === 2026-12-31T23:59:59.000Z)
+    const offsetRes = await request(app)
+      .get(
+        `/api/activity-logs?fromDate=${encodeURIComponent('2026-12-31T18:59:59-05:00')}&toDate=${encodeURIComponent('2027-01-01T00:00:01Z')}&action=audit.boundary.check`
+      )
+      .set('Authorization', `Bearer ${superToken}`);
+    expect(offsetRes.status).toBe(200);
+    expect(offsetRes.body.data.logs.map((l) => l.actorEmail).sort()).toEqual([
+      'newyear@mandal.test',
+      'yearend@mandal.test',
+    ]);
+  });
 });

@@ -286,9 +286,13 @@ export async function resendAdminOnboardingSetup({
   );
 
   const targetAdmin = await runWithTransaction(async (session) => {
-    const adminDoc = await Admin.findById(targetAdminId)
-      .populate('role')
-      .session(session);
+    // Acquire a transactional write lock on the target Admin document first so
+    // concurrent resend requests serialize even when zero unused tokens exist.
+    const adminDoc = await Admin.findByIdAndUpdate(
+      targetAdminId,
+      { $inc: { onboardingLockVersion: 1 } },
+      { new: true, session }
+    ).populate('role');
 
     if (!adminDoc) {
       throw new ApiError(404, 'Administrator not found.');

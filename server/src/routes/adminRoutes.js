@@ -30,8 +30,8 @@ export function createAdminRoutes(rateLimiters = defaultAuthRateLimiters) {
 
   router.post(
     '/',
-    validateRequest({ body: createAdminSchema }),
     rateLimiters.adminCreateLimiter,
+    validateRequest({ body: createAdminSchema }),
     createAdmin
   );
 

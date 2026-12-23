@@ -42,6 +42,11 @@ const adminSchema = new mongoose.Schema(
       default: 'completed',
       index: true,
     },
+    onboardingLockVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     tokenVersion: {
       type: Number,
       default: 0,
