@@ -5,6 +5,7 @@ import { createAuthRoutes } from './authRoutes.js';
 import dashboardRoutes from './dashboardRoutes.js';
 import healthRoutes from './healthRoutes.js';
 import roleRoutes from './roleRoutes.js';
+import settingRoutes from './settingRoutes.js';
 import { createCsrfMiddleware } from '../middleware/csrfMiddleware.js';
 import { defaultAuthRateLimiters } from '../middleware/rateLimiters.js';
 
@@ -20,6 +21,7 @@ export function createApiRoutes(
   router.use('/roles', roleRoutes);
   router.use('/activity-logs', activityLogRoutes);
   router.use('/dashboard', dashboardRoutes);
+  router.use('/settings', settingRoutes);
 
   return router;
 }

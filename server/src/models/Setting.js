@@ -169,6 +169,11 @@ const settingSchema = new mongoose.Schema(
       ref: 'Admin',
       default: null,
     },
+    version: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   {
     timestamps: true,
