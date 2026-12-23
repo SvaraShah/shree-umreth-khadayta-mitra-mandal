@@ -51,3 +51,12 @@ export const resetPasswordSchema = z
     newPassword: passwordSchema,
   })
   .strict();
+
+export const adminIdParamsSchema = z
+  .object({
+    id: z
+      .string({ required_error: 'Administrator ID is required.' })
+      .trim()
+      .regex(/^[a-fA-F0-9]{24}$/, 'Invalid administrator identifier.'),
+  })
+  .strict();

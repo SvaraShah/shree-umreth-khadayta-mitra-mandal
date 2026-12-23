@@ -40,6 +40,11 @@ const roleSchema = new mongoose.Schema(
       default: true,
       immutable: true,
     },
+    lockVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   {
     timestamps: true,

@@ -15,6 +15,7 @@ export function createAuthRateLimiters() {
     limit: 5,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
+    validate: { xForwardedForHeader: false },
     handler: createRateLimitHandler(
       'Too many login attempts from this IP. Please try again after 15 minutes.'
     ),
@@ -25,6 +26,7 @@ export function createAuthRateLimiters() {
     limit: 5,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
+    validate: { xForwardedForHeader: false },
     skipSuccessfulRequests: true,
     keyGenerator: (req) => {
       const ipKey = ipKeyGenerator(req.ip || '0.0.0.0');
@@ -44,6 +46,7 @@ export function createAuthRateLimiters() {
     limit: 30,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
+    validate: { xForwardedForHeader: false },
     handler: createRateLimitHandler(
       'Too many session refresh requests. Please try again later.'
     ),
@@ -54,8 +57,25 @@ export function createAuthRateLimiters() {
     limit: 5,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
+    validate: { xForwardedForHeader: false },
     handler: createRateLimitHandler(
       'Too many password reset attempts. Please try again after 15 minutes.'
+    ),
+  });
+
+  const adminResetInitiateLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    validate: { xForwardedForHeader: false },
+    keyGenerator: (req) => {
+      const ipKey = ipKeyGenerator(req.ip || '0.0.0.0');
+      const targetId = String(req.params?.id || 'unknown').toLowerCase();
+      return `${ipKey}:${targetId}`;
+    },
+    handler: createRateLimitHandler(
+      'Too many password reset initiations for this administrator. Please try again after 15 minutes.'
     ),
   });
 
@@ -64,6 +84,7 @@ export function createAuthRateLimiters() {
     loginAccountLimiter,
     refreshLimiter,
     passwordResetLimiter,
+    adminResetInitiateLimiter,
   };
 }
 

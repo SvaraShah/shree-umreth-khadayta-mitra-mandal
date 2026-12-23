@@ -1,7 +1,32 @@
 const SENSITIVE_KEY_PATTERN =
-  /(pass(word)?|token|secret|authorization|cookie|hash|smtp|api[-_]?key|private[-_]?key|credential)/i;
+  /(pass(wd|word)?|token|secret|authorization|auth[-_]?header|cookie|hash|smtp|api[-_]?key|private[-_]?key|credential|jwt|csrf|session[-_]?(id|key|token)|otp|signature|reset[-_]?(url|link))/i;
+const EXACT_SENSITIVE_KEYS = new Set(['pwd', 'salt', 'session', 'auth']);
+const SUFFIX_SENSITIVE_PATTERN = /(?:^|[_-])(pwd|salt|otp)$|(?:Pwd|Salt|Otp)$/;
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-const JWT_LIKE_PATTERN = /^[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+$/;
+
+const BEARER_PATTERN = /\bBearer\s+[A-Za-z0-9\-._~+/]+=*/gi;
+const EMBEDDED_JWT_PATTERN =
+  /\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\b/g;
+const SENSITIVE_QUERY_PARAM_PATTERN =
+  /([?&](?:access_?token|refresh_?token|reset_?token|id_?token|token|secret|password|passwd|pwd|auth|api_?key|key|otp|signature|csrf)=)[^&\s#]+/gi;
+
+function isSensitiveKey(key) {
+  const normalized = String(key);
+  return (
+    EXACT_SENSITIVE_KEYS.has(normalized.toLowerCase()) ||
+    SENSITIVE_KEY_PATTERN.test(normalized) ||
+    SUFFIX_SENSITIVE_PATTERN.test(normalized)
+  );
+}
+
+function sanitizeString(value) {
+  const redacted = value
+    .replace(BEARER_PATTERN, 'Bearer [REDACTED]')
+    .replace(EMBEDDED_JWT_PATTERN, '[REDACTED]')
+    .replace(SENSITIVE_QUERY_PARAM_PATTERN, '$1[REDACTED]');
+
+  return redacted.length > 500 ? `${redacted.slice(0, 500)}...` : redacted;
+}
 
 function sanitizeValue(value, depth = 0) {
   if (depth > 5) {
@@ -13,10 +38,7 @@ function sanitizeValue(value, depth = 0) {
   }
 
   if (typeof value === 'string') {
-    if (JWT_LIKE_PATTERN.test(value) || /^Bearer\s+/i.test(value)) {
-      return '[REDACTED]';
-    }
-    return value.length > 500 ? `${value.slice(0, 500)}...` : value;
+    return sanitizeString(value);
   }
 
   if (typeof value === 'number' || typeof value === 'boolean') {
@@ -35,7 +57,7 @@ function sanitizeValue(value, depth = 0) {
     const clean = {};
     for (const [key, entry] of Object.entries(value)) {
       if (FORBIDDEN_KEYS.has(key)) continue;
-      if (SENSITIVE_KEY_PATTERN.test(key)) {
+      if (isSensitiveKey(key)) {
         clean[key] = '[REDACTED]';
       } else {
         clean[key] = sanitizeValue(entry, depth + 1);

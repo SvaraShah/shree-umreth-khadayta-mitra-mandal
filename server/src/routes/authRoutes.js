@@ -8,7 +8,7 @@ import {
   resetPassword,
 } from '../controllers/authController.js';
 import { authenticate } from '../middleware/authMiddleware.js';
-import { verifyCsrfProtection } from '../middleware/csrfMiddleware.js';
+import { createCsrfMiddleware } from '../middleware/csrfMiddleware.js';
 import { defaultAuthRateLimiters } from '../middleware/rateLimiters.js';
 import { validateRequest } from '../middleware/validate.js';
 import {
@@ -17,7 +17,10 @@ import {
   resetPasswordSchema,
 } from '../validators/authValidators.js';
 
-export function createAuthRoutes(rateLimiters = defaultAuthRateLimiters) {
+export function createAuthRoutes(
+  rateLimiters = defaultAuthRateLimiters,
+  csrfMiddleware = createCsrfMiddleware()
+) {
   const router = Router();
 
   router.post(
@@ -31,11 +34,11 @@ export function createAuthRoutes(rateLimiters = defaultAuthRateLimiters) {
   router.post(
     '/refresh',
     rateLimiters.refreshLimiter,
-    verifyCsrfProtection,
+    csrfMiddleware,
     refresh
   );
 
-  router.post('/logout', verifyCsrfProtection, logout);
+  router.post('/logout', csrfMiddleware, logout);
 
   router.get('/me', authenticate, getCurrentAdmin);
 

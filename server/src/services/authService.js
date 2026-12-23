@@ -114,7 +114,7 @@ export async function loginAdmin({
   const refreshExpiresAt = new Date(
     now.getTime() + env.refreshTokenTtlDays * 24 * 60 * 60 * 1000
   );
-  const rawRefreshToken = generateOpaqueToken(48);
+  const rawRefreshToken = generateOpaqueToken(64);
   const tokenHash = hashToken(rawRefreshToken);
   const familyId = generateFamilyId();
 
@@ -175,7 +175,7 @@ export async function refreshAdminSession({
   }
 
   const presentedHash = hashToken(rawRefreshToken);
-  const nextRawToken = generateOpaqueToken(48);
+  const nextRawToken = generateOpaqueToken(64);
   const nextHash = hashToken(nextRawToken);
   const now = new Date();
   const refreshExpiresAt = new Date(
@@ -445,21 +445,6 @@ export async function initiateAdminPasswordReset({
       { session }
     );
 
-    try {
-      await sendPasswordResetEmail({
-        toEmail: targetAdmin.email,
-        fullName: targetAdmin.fullName,
-        resetUrl,
-        expiresInMinutes: env.passwordResetTtlMinutes,
-      });
-    } catch (emailError) {
-      // Ensure no usable reset token persists even if running without replica-set transactions.
-      if (!session) {
-        await PasswordResetToken.deleteOne({ tokenHash });
-      }
-      throw emailError;
-    }
-
     await recordActivity(
       {
         actor: actorAdmin._id,
@@ -479,6 +464,40 @@ export async function initiateAdminPasswordReset({
       session
     );
   });
+
+  try {
+    await sendPasswordResetEmail({
+      toEmail: targetAdmin.email,
+      fullName: targetAdmin.fullName,
+      resetUrl,
+      expiresInMinutes: env.passwordResetTtlMinutes,
+    });
+  } catch (emailError) {
+    // Conditionally invalidate only this specific unused token so newer replacement
+    // tokens or concurrently consumed tokens cannot be clobbered.
+    await PasswordResetToken.findOneAndUpdate(
+      { tokenHash, usedAt: null },
+      { $set: { usedAt: new Date() } }
+    );
+
+    await recordActivity({
+      actor: actorAdmin._id,
+      actorEmail: actorAdmin.email,
+      actorRole: actorAdmin.role?.name || '',
+      action: 'admin.password_reset.delivery_failed',
+      resourceType: 'admin',
+      resourceId: targetAdmin._id.toString(),
+      summary: `Password reset email delivery failed for ${targetAdmin.email}`,
+      metadata: {
+        targetAdminId: targetAdmin._id.toString(),
+        targetEmail: targetAdmin.email,
+        reason: 'smtp_delivery_failed',
+      },
+      ipAddress,
+    });
+
+    throw emailError;
+  }
 }
 
 export async function completeAdminPasswordReset({

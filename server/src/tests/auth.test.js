@@ -190,6 +190,13 @@ describe('Milestone 3.1 Authentication, Session Rotation, CSRF & Rate Limits', (
       .set('Origin', 'http://localhost:5173');
 
     expect(followUpRes.status).toBe(401);
+
+    // Every token in the compromised family must be revoked in the database.
+    const activeInFamily = await RefreshToken.countDocuments({
+      familyId: reuseLog.metadata.familyId,
+      revokedAt: null,
+    });
+    expect(activeInFamily).toBe(0);
   });
 
   it('handles concurrent refresh attempts safely so at most one succeeds', async () => {

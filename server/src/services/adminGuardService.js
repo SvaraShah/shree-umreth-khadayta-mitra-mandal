@@ -5,6 +5,8 @@ import { ApiError } from '../utils/ApiError.js';
 
 /**
  * Prevents deactivation or demotion of the last active Super Admin account.
+ * Acquires a transactional write lock on the shared super_admin Role document
+ * before counting active Super Admins so concurrent mutations are serialized.
  */
 export async function assertNotLastActiveSuperAdmin({
   targetAdmin,
@@ -12,11 +14,9 @@ export async function assertNotLastActiveSuperAdmin({
   nextIsActive = null,
   session = null,
 }) {
-  const superAdminRole = await Role.findOne(
-    { name: SYSTEM_ROLES.SUPER_ADMIN },
-    null,
-    { session }
-  );
+  const superAdminRole = await Role.findOne({
+    name: SYSTEM_ROLES.SUPER_ADMIN,
+  }).session(session);
 
   if (!superAdminRole) {
     throw new ApiError(500, 'System role super_admin is not configured.');
@@ -41,14 +41,18 @@ export async function assertNotLastActiveSuperAdmin({
     return;
   }
 
-  const otherActiveSuperAdmins = await Admin.countDocuments(
-    {
-      _id: { $ne: targetAdmin._id },
-      role: superAdminRole._id,
-      isActive: true,
-    },
-    { session }
+  // Serialize concurrent Super Admin deactivation/demotion transactions.
+  await Role.findByIdAndUpdate(
+    superAdminRole._id,
+    { $inc: { lockVersion: 1 } },
+    { new: true, session }
   );
+
+  const otherActiveSuperAdmins = await Admin.countDocuments({
+    _id: { $ne: targetAdmin._id },
+    role: superAdminRole._id,
+    isActive: true,
+  }).session(session);
 
   if (otherActiveSuperAdmins === 0) {
     throw new ApiError(

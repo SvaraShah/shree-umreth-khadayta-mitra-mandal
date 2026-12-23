@@ -9,6 +9,7 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "seed": "node src/scripts/seed.js",
+    "lint": "eslint .",
     "test": "vitest",
     "test:run": "vitest run"
   },
@@ -28,6 +29,6 @@
   "devDependencies": {
     "mongodb-memory-server": "^12.1.0",
     "supertest": "^7.2.2",
-    "vitest": "^4.1.4"
+    "vitest": "^5.1.2"
   }
 }

@@ -48,9 +48,10 @@ export async function resetTestDatabase() {
   return seedRoles();
 }
 
-export function createIsolatedApp() {
+export function createIsolatedApp(options = {}) {
   return createApp({
     authRateLimiters: createAuthRateLimiters(),
+    ...options,
   });
 }
 

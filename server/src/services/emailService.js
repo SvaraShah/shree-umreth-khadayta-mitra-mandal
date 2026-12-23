@@ -12,11 +12,13 @@ export function resetEmailTransporter() {
   customTransporter = null;
 }
 
-function getTransporter() {
-  if (customTransporter) {
-    return customTransporter;
-  }
+export const SMTP_TIMEOUTS = Object.freeze({
+  connectionTimeout: 10000,
+  greetingTimeout: 10000,
+  socketTimeout: 15000,
+});
 
+export function buildSmtpTransportConfig() {
   if (!env.smtp.host || !env.smtp.from) {
     throw new ApiError(
       503,
@@ -28,6 +30,7 @@ function getTransporter() {
     host: env.smtp.host,
     port: env.smtp.port,
     secure: env.smtp.secure,
+    ...SMTP_TIMEOUTS,
   };
 
   if (env.smtp.user && env.smtp.pass) {
@@ -37,7 +40,15 @@ function getTransporter() {
     };
   }
 
-  return nodemailer.createTransport(transportConfig);
+  return transportConfig;
+}
+
+function getTransporter() {
+  if (customTransporter) {
+    return customTransporter;
+  }
+
+  return nodemailer.createTransport(buildSmtpTransportConfig());
 }
 
 export function buildPasswordResetUrl(rawToken) {
