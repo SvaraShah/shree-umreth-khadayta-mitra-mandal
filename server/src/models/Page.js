@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { inspectUpdateField } from '../utils/mongooseGuards.js';
 
 export const PAGE_STATUSES = Object.freeze([
   'draft',
@@ -144,9 +145,46 @@ function hasNonEmptyText(value) {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
+const PROTECTED_PAGE_FILTER = Object.freeze({
+  $or: [{ isSystem: true }, { slug: 'about' }],
+});
+
+const PUBLISH_REQUIRED_FIELDS = Object.freeze([
+  'title',
+  'introduction',
+  'history',
+  'vision',
+  'mission',
+  'values',
+  'initiatives',
+]);
+
+pageSchema.post('init', function trackOriginalSystemIdentity() {
+  this.$locals = this.$locals || {};
+  this.$locals.originalIsSystem = Boolean(this.isSystem);
+  this.$locals.originalSlug = this.slug;
+});
+
 pageSchema.pre('validate', function validatePageLifecycle(next) {
-  if ((this.isSystem || this.slug === 'about') && this.isDeleted) {
+  const wasProtected =
+    Boolean(this.$locals?.originalIsSystem) ||
+    this.$locals?.originalSlug === 'about';
+  const isProtectedNow = Boolean(this.isSystem) || this.slug === 'about';
+
+  if ((wasProtected || isProtectedNow) && this.isDeleted) {
     this.invalidate('isDeleted', 'Core system pages cannot be deleted.');
+  }
+
+  if (!this.isNew && wasProtected) {
+    if (this.isModified('isSystem') && !this.isSystem) {
+      this.invalidate(
+        'isSystem',
+        'System protection cannot be removed from a protected page.'
+      );
+    }
+    if (this.isModified('slug') && this.slug !== this.$locals.originalSlug) {
+      this.invalidate('slug', 'Protected page slug cannot be modified.');
+    }
   }
 
   if (!this.isDeleted && this.status === 'published') {
@@ -216,11 +254,132 @@ pageSchema.pre(
   'deleteOne',
   { document: true, query: false },
   function protectCoreSystemPageDelete(next) {
-    if (this.isSystem || this.slug === 'about') {
+    if (
+      this.isSystem ||
+      this.slug === 'about' ||
+      this.$locals?.originalIsSystem ||
+      this.$locals?.originalSlug === 'about'
+    ) {
       next(new Error('Core system pages cannot be deleted.'));
       return;
     }
     next();
+  }
+);
+
+async function guardProtectedPageQueryDelete() {
+  const filter = this.getFilter() || {};
+  const protectedMatch = await this.model.exists({
+    $and: [filter, PROTECTED_PAGE_FILTER],
+  });
+  if (protectedMatch) {
+    throw new Error('Core system pages cannot be deleted.');
+  }
+}
+
+pageSchema.pre(
+  ['deleteOne', 'deleteMany'],
+  { document: false, query: true },
+  guardProtectedPageQueryDelete
+);
+pageSchema.pre('findOneAndDelete', guardProtectedPageQueryDelete);
+
+pageSchema.pre(
+  ['updateOne', 'updateMany', 'findOneAndUpdate', 'replaceOne'],
+  async function guardPageQueryUpdates() {
+    const update = this.getUpdate();
+    const filter = this.getFilter() || {};
+
+    if (this.op === 'replaceOne') {
+      const protectedOrPublished = await this.model.exists({
+        $and: [
+          filter,
+          { $or: [PROTECTED_PAGE_FILTER, { status: 'published' }] },
+        ],
+      });
+      if (protectedOrPublished || update?.status === 'published') {
+        throw new Error(
+          'replaceOne is disallowed on protected or published pages; use save().'
+        );
+      }
+      return;
+    }
+
+    const statusInfo = inspectUpdateField(update, 'status', {
+      includeSetOnInsert: true,
+    });
+    if (statusInfo.touched) {
+      if (statusInfo.isPipeline) {
+        throw new Error(
+          'Query-based status updates via aggregation pipelines are not allowed; load the document and call save().'
+        );
+      }
+      if (
+        statusInfo.unsetOrRenamed ||
+        statusInfo.values.some((val) => val === 'published')
+      ) {
+        throw new Error(
+          'Query-based publication is not allowed. Load the document and call save() to enforce completeness validation.'
+        );
+      }
+    }
+
+    const activeStatusInfo = inspectUpdateField(update, 'status', {
+      includeSetOnInsert: false,
+    });
+    const transitionsOutOfPublished =
+      activeStatusInfo.touched &&
+      !activeStatusInfo.unsetOrRenamed &&
+      activeStatusInfo.values.length > 0 &&
+      activeStatusInfo.values.every(
+        (val) =>
+          typeof val === 'string' &&
+          PAGE_STATUSES.includes(val) &&
+          val !== 'published'
+      );
+
+    if (!transitionsOutOfPublished) {
+      const touchesRequiredContent =
+        statusInfo.unsafePipelineStage ||
+        PUBLISH_REQUIRED_FIELDS.some(
+          (field) => inspectUpdateField(update, field).touched
+        );
+
+      if (touchesRequiredContent) {
+        const publishedMatch = await this.model.exists({
+          $and: [filter, { status: 'published' }],
+        });
+        if (publishedMatch) {
+          throw new Error(
+            'Published page content must be updated via document save() to preserve completeness validation.'
+          );
+        }
+      }
+    }
+
+    const isDeletedInfo = inspectUpdateField(update, 'isDeleted');
+    const slugInfo = inspectUpdateField(update, 'slug');
+    const isSystemInfo = inspectUpdateField(update, 'isSystem');
+
+    const attemptsDeleteViaUpdate =
+      isDeletedInfo.touched &&
+      (isDeletedInfo.isPipeline ||
+        isDeletedInfo.unsetOrRenamed ||
+        isDeletedInfo.values.some((val) => val !== false));
+
+    const attemptsIdentityMutation =
+      slugInfo.touched || isSystemInfo.touched || isDeletedInfo.unsafePipelineStage;
+
+    if (attemptsDeleteViaUpdate || attemptsIdentityMutation) {
+      const protectedMatch = await this.model.exists({
+        $and: [filter, PROTECTED_PAGE_FILTER],
+      });
+      if (protectedMatch) {
+        throw new Error(
+          'Core system pages cannot be deleted or have slug or isSystem modified.'
+        );
+      }
+    }
   }
 );
 

@@ -91,6 +91,10 @@ const enquirySchema = new mongoose.Schema(
       trim: true,
       minlength: 64,
       maxlength: 64,
+      match: [
+        /^[a-f0-9]{64}$/,
+        'Submission hash must be a 64-character lowercase hexadecimal SHA-256 digest.',
+      ],
       select: false,
     },
     ipAddress: {

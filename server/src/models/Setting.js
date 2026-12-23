@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { inspectUpdateField } from '../utils/mongooseGuards.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -10,11 +11,16 @@ export function isValidHttpUrl(value) {
   if (!trimmed || trimmed.length > 1000) {
     return false;
   }
+  if (/^https?:\/\/[^/?#]*@/i.test(trimmed)) {
+    return false;
+  }
   try {
     const parsed = new URL(trimmed);
     return (
       (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
-      Boolean(parsed.hostname)
+      Boolean(parsed.hostname) &&
+      !parsed.username &&
+      !parsed.password
     );
   } catch {
     return false;
@@ -167,6 +173,35 @@ const settingSchema = new mongoose.Schema(
   {
     timestamps: true,
     versionKey: false,
+  }
+);
+
+function rejectSingletonDelete(next) {
+  next(new Error('Singleton settings document cannot be deleted.'));
+}
+
+settingSchema.pre(
+  'deleteOne',
+  { document: true, query: false },
+  rejectSingletonDelete
+);
+settingSchema.pre(
+  ['deleteOne', 'deleteMany'],
+  { document: false, query: true },
+  rejectSingletonDelete
+);
+settingSchema.pre('findOneAndDelete', rejectSingletonDelete);
+
+settingSchema.pre(
+  ['updateOne', 'updateMany', 'findOneAndUpdate', 'replaceOne'],
+  function guardSingletonKeyUpdate(next) {
+    const update = this.getUpdate();
+    const keyInfo = inspectUpdateField(update, 'key');
+    if (keyInfo.touched || this.op === 'replaceOne') {
+      next(new Error('Singleton settings key cannot be modified or unset.'));
+      return;
+    }
+    next();
   }
 );
 

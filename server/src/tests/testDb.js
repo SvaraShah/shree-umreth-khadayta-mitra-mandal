@@ -50,8 +50,10 @@ export async function resetTestDatabase() {
     RefreshToken.deleteMany({}),
     PasswordResetToken.deleteMany({}),
     ActivityLog.deleteMany({}),
-    Setting.deleteMany({}),
-    Page.deleteMany({}),
+    // Native collection cleanup resets singleton/system collections without
+    // weakening Mongoose model-level deletion protections.
+    Setting.collection.deleteMany({}),
+    Page.collection.deleteMany({}),
     Enquiry.deleteMany({}),
   ]);
   return seedRoles();
