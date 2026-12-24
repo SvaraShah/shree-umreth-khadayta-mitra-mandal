@@ -21,8 +21,18 @@ function renderWithLanguage(ui, initialEntry = '/en') {
 }
 
 describe('Layout, Interactive Pages, and Form Validation', () => {
-  it('toggles mobile navigation menu and closes on Escape', () => {
+  it('toggles mobile navigation menu, renders official logo and burgundy active nav indicator, and closes on Escape', () => {
     renderWithLanguage(<Header />);
+
+    const logoImgs = screen.getAllByRole('img', {
+      name: 'Shree Umreth Khadayta Mitra Mandal',
+    });
+    expect(logoImgs.length).toBeGreaterThanOrEqual(1);
+    expect(logoImgs[0]).toHaveClass('object-contain');
+    expect(screen.queryByText('UKMM')).not.toBeInTheDocument();
+
+    const homeLink = screen.getByRole('link', { name: 'Home' });
+    expect(homeLink).toHaveClass('border-burgundy');
 
     const menuButton = screen.getByRole('button', { name: 'Open navigation menu' });
     expect(menuButton).toHaveAttribute('aria-expanded', 'false');
@@ -35,10 +45,15 @@ describe('Layout, Interactive Pages, and Form Validation', () => {
     expect(menuButton).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('renders Footer with localized links and placeholder contact details', () => {
+  it('renders Footer with official logo, localized links, placeholder contact details, and bilingual switcher', () => {
     renderWithLanguage(<Footer />);
+    expect(
+      screen.getByRole('img', { name: 'Shree Umreth Khadayta Mitra Mandal' })
+    ).toHaveClass('object-contain');
+    expect(screen.queryByText('UKMM')).not.toBeInTheDocument();
     expect(screen.getByText(/All rights reserved/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'About Us' })).toHaveAttribute('href', '/en/about');
+    expect(screen.getByRole('button', { name: 'ગુજરાતી' })).toBeInTheDocument();
   });
 
   it('renders fallback placeholder when image fails to load', () => {

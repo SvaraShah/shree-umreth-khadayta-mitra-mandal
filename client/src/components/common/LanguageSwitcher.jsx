@@ -9,26 +9,31 @@ export function LanguageSwitcher({ variant = 'light', className = '' }) {
 
   const containerClass =
     variant === 'dark'
-      ? 'border-ivory/25 bg-charcoal/80'
-      : 'border-bronze/35 bg-sandstone/60';
+      ? 'border-ivory/30 bg-burgundy/50'
+      : 'border-bronze/40 bg-ivory';
 
   const getButtonClass = (isActive) => {
     if (isActive) {
       return variant === 'dark'
-        ? 'bg-ivory text-charcoal'
-        : 'bg-charcoal text-ivory';
+        ? 'bg-ivory text-burgundy-dark font-semibold'
+        : 'bg-burgundy text-ivory font-semibold';
     }
     return variant === 'dark'
-      ? 'text-ivory/80 hover:text-ivory'
-      : 'text-charcoal/80 hover:text-charcoal';
+      ? 'text-ivory/90 hover:text-ivory'
+      : 'text-charcoal/85 hover:text-burgundy';
   };
+
+  const focusClass =
+    variant === 'dark'
+      ? 'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ivory'
+      : 'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-burgundy';
 
   return (
     <div
       role="group"
       aria-label={t('nav.languageSwitcherLabel')}
       className={cn(
-        'inline-flex items-center border p-0.5',
+        'inline-flex shrink-0 items-center rounded-sm border p-0.5',
         containerClass,
         className
       )}
@@ -38,8 +43,8 @@ export function LanguageSwitcher({ variant = 'light', className = '' }) {
         onClick={() => switchLanguage('en')}
         aria-pressed={language === 'en'}
         className={cn(
-          'min-h-8 px-2.5 py-1 text-xs font-medium tracking-wide transition-colors',
-          'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-bronze',
+          'min-h-8 whitespace-nowrap rounded-[2px] px-3 py-1 text-xs font-medium tracking-wide transition-colors',
+          focusClass,
           getButtonClass(language === 'en')
         )}
       >
@@ -51,12 +56,12 @@ export function LanguageSwitcher({ variant = 'light', className = '' }) {
         onClick={() => switchLanguage('gu')}
         aria-pressed={language === 'gu'}
         className={cn(
-          'min-h-8 px-2.5 py-1 font-gujarati-body text-xs font-medium transition-colors',
-          'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-bronze',
+          'min-h-8 whitespace-nowrap rounded-[2px] px-3 py-1 font-gujarati-body text-xs font-medium transition-colors',
+          focusClass,
           getButtonClass(language === 'gu')
         )}
       >
-        ગુજ
+        ગુજરાતી
       </button>
     </div>
   );

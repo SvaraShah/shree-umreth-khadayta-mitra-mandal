@@ -58,7 +58,7 @@ describe('Routing and Bilingual LanguageContext', () => {
       await screen.findByRole('heading', { level: 1, name: 'About Us' })
     ).toBeInTheDocument();
 
-    const guButtons = screen.getAllByRole('button', { name: 'ગુજ' });
+    const guButtons = screen.getAllByRole('button', { name: 'ગુજરાતી' });
     fireEvent.click(guButtons[0]);
 
     expect(

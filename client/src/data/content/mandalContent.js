@@ -16,7 +16,7 @@ export const PENDING_VERIFICATION_TEXT = {
 };
 
 export const siteSettings = {
-  officialLogoUrl: null,
+  officialLogoUrl: siteVisualAssets.officialLogo,
   heroImageUrl: siteVisualAssets.heroMandap,
   aboutImageUrl: siteVisualAssets.aboutCourtyard,
   bannerImages: {

@@ -1,6 +1,8 @@
 export const en = {
   brand: {
     name: 'Shree Umreth Khadayta Mitra Mandal',
+    headerTop: 'Shree Umreth',
+    headerBottom: 'Khadayta Mitra Mandal',
     shortTop: 'SHREE UMRETH',
     shortBottom: 'KHADAYTA MITRA MANDAL',
     tagline: 'A United Community, A Stronger Tomorrow',

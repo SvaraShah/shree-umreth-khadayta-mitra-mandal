@@ -1,6 +1,8 @@
 export const gu = {
   brand: {
     name: 'શ્રી ઉમરેઠ ખડાયતા મિત્ર મંડળ',
+    headerTop: 'શ્રી ઉમરેઠ',
+    headerBottom: 'ખડાયતા મિત્ર મંડળ',
     shortTop: 'શ્રી ઉમરેઠ',
     shortBottom: 'ખડાયતા મિત્ર મંડળ',
     tagline: 'એકજૂથ સમાજ, સશક્ત આવતીકાલ',
