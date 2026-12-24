@@ -4,6 +4,7 @@ import { createAdminRoutes } from './adminRoutes.js';
 import { createAuthRoutes } from './authRoutes.js';
 import dashboardRoutes from './dashboardRoutes.js';
 import healthRoutes from './healthRoutes.js';
+import pageRoutes from './pageRoutes.js';
 import roleRoutes from './roleRoutes.js';
 import settingRoutes from './settingRoutes.js';
 import { createCsrfMiddleware } from '../middleware/csrfMiddleware.js';
@@ -21,6 +22,7 @@ export function createApiRoutes(
   router.use('/roles', roleRoutes);
   router.use('/activity-logs', activityLogRoutes);
   router.use('/dashboard', dashboardRoutes);
+  router.use('/pages', pageRoutes);
   router.use('/settings', settingRoutes);
 
   return router;
