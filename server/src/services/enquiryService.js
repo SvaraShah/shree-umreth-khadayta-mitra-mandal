@@ -1,7 +1,9 @@
+import crypto from 'node:crypto';
 import { PERMISSIONS, SYSTEM_ROLES } from '../constants/rbac.js';
 import { Admin } from '../models/Admin.js';
 import { computeEnquirySubmissionHash, Enquiry } from '../models/Enquiry.js';
 import { EnquirySubmissionLock } from '../models/EnquirySubmissionLock.js';
+import { Role } from '../models/Role.js';
 import { ApiError } from '../utils/ApiError.js';
 import { runWithTransaction } from '../utils/dbTransaction.js';
 import { escapeRegExp } from '../utils/regex.js';
@@ -9,7 +11,15 @@ import { recordActivity } from './activityLogService.js';
 
 const DUPLICATE_WINDOW_MS = 5 * 60 * 1000;
 const LOCK_RETENTION_MS = 15 * 60 * 1000;
-const MAX_LOCK_CONTENTION_ATTEMPTS = 5;
+const STANDALONE_PENDING_LEASE_MS = 10 * 1000;
+const STANDALONE_CONTENTION_RETRY_DELAY_MS = 40;
+const MAX_LOCK_CONTENTION_ATTEMPTS = 6;
+
+function sleep(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
 
 class LockContentionRetryError extends Error {
   constructor() {
@@ -110,6 +120,8 @@ async function assertNoRecentCommittedEnquiry({
 async function createLockDocument({
   submissionHash,
   lastSubmittedAt,
+  pendingToken = null,
+  pendingExpiresAt = null,
   lockExpiry,
   session,
 }) {
@@ -119,6 +131,8 @@ async function createLockDocument({
         {
           submissionHash,
           lastSubmittedAt,
+          pendingToken,
+          pendingExpiresAt,
           lockVersion: 1,
           expiresAt: lockExpiry,
         },
@@ -311,15 +325,22 @@ async function submitWithStandaloneLockFallback({
   windowStart,
   lockExpiry,
 }) {
+  const claimToken = crypto.randomUUID();
+  const pendingExpiresAt = new Date(
+    now.getTime() + STANDALONE_PENDING_LEASE_MS
+  );
   const existingLock = await EnquirySubmissionLock.findOne({ submissionHash });
   let lockRecord = existingLock;
   let createdFreshLock = false;
-  let previousLastSubmittedAt = existingLock?.lastSubmittedAt ?? null;
 
   if (!existingLock) {
+    // Do not set lastSubmittedAt until the Enquiry is persisted; the short
+    // pendingToken/pendingExpiresAt lease protects in-flight inserts from interference.
     lockRecord = await createLockDocument({
       submissionHash,
-      lastSubmittedAt: now,
+      lastSubmittedAt: null,
+      pendingToken: claimToken,
+      pendingExpiresAt,
       lockExpiry,
       session: null,
     });
@@ -328,14 +349,25 @@ async function submitWithStandaloneLockFallback({
     const claimed = await EnquirySubmissionLock.findOneAndUpdate(
       {
         _id: existingLock._id,
-        $or: [
-          { lastSubmittedAt: null },
-          { lastSubmittedAt: { $lt: windowStart } },
+        $and: [
+          {
+            $or: [
+              { lastSubmittedAt: null },
+              { lastSubmittedAt: { $lt: windowStart } },
+            ],
+          },
+          {
+            $or: [
+              { pendingExpiresAt: null },
+              { pendingExpiresAt: { $lte: now } },
+            ],
+          },
         ],
       },
       {
         $set: {
-          lastSubmittedAt: now,
+          pendingToken: claimToken,
+          pendingExpiresAt,
           expiresAt: lockExpiry,
         },
         $inc: { lockVersion: 1 },
@@ -344,10 +376,20 @@ async function submitWithStandaloneLockFallback({
     );
 
     if (!claimed) {
-      const stillExists = await EnquirySubmissionLock.findById(
+      const currentLock = await EnquirySubmissionLock.findById(
         existingLock._id
-      ).select('_id');
-      if (!stillExists) {
+      ).select('_id lastSubmittedAt pendingExpiresAt');
+      if (!currentLock) {
+        throw new LockContentionRetryError();
+      }
+
+      if (
+        currentLock.pendingExpiresAt &&
+        currentLock.pendingExpiresAt > now
+      ) {
+        // Another request currently owns an active in-flight lease; never clear
+        // or overwrite its lock state—wait briefly and re-verify committed state.
+        await sleep(STANDALONE_CONTENTION_RETRY_DELAY_MS);
         throw new LockContentionRetryError();
       }
 
@@ -357,10 +399,16 @@ async function submitWithStandaloneLockFallback({
         session: null,
       });
 
-      // Lock timestamp was present without an active enquiry inside the window;
-      // clear stale lease timestamp cleanly and retry.
+      // Only clear an inactive stale timestamp when no in-flight lease exists.
       await EnquirySubmissionLock.updateOne(
-        { _id: existingLock._id, lastSubmittedAt: { $gte: windowStart } },
+        {
+          _id: currentLock._id,
+          lastSubmittedAt: currentLock.lastSubmittedAt,
+          $or: [
+            { pendingExpiresAt: null },
+            { pendingExpiresAt: { $lte: now } },
+          ],
+        },
         { $set: { lastSubmittedAt: null } }
       );
       throw new LockContentionRetryError();
@@ -376,21 +424,42 @@ async function submitWithStandaloneLockFallback({
       session: null,
     });
 
-    return await createEnquiryAndAudit({
+    const created = await createEnquiryAndAudit({
       payload,
       submissionHash,
       ipAddress,
       session: null,
     });
+
+    await EnquirySubmissionLock.updateOne(
+      { _id: lockRecord._id, pendingToken: claimToken },
+      {
+        $set: {
+          lastSubmittedAt: now,
+          pendingToken: null,
+          pendingExpiresAt: null,
+          expiresAt: lockExpiry,
+        },
+      }
+    );
+
+    return created;
   } catch (error) {
     if (createdFreshLock && lockRecord?._id) {
-      await EnquirySubmissionLock.deleteOne({ _id: lockRecord._id }).catch(
-        () => {}
-      );
+      await EnquirySubmissionLock.deleteOne({
+        _id: lockRecord._id,
+        pendingToken: claimToken,
+        lastSubmittedAt: null,
+      }).catch(() => {});
     } else if (lockRecord?._id) {
       await EnquirySubmissionLock.updateOne(
-        { _id: lockRecord._id, lastSubmittedAt: now },
-        { $set: { lastSubmittedAt: previousLastSubmittedAt } }
+        { _id: lockRecord._id, pendingToken: claimToken },
+        {
+          $set: {
+            pendingToken: null,
+            pendingExpiresAt: null,
+          },
+        }
       ).catch(() => {});
     }
     throw error;
@@ -528,42 +597,63 @@ export async function updateEnquiry({
       if (updates.handledBy === null) {
         nextHandledBy = null;
       } else if (typeof updates.handledBy === 'string') {
-        const assignee = await Admin.findByIdAndUpdate(
-          updates.handledBy,
+        const contentAdminRole = await Role.findOne({
+          name: SYSTEM_ROLES.CONTENT_ADMIN,
+        }).session(session);
+        if (!contentAdminRole) {
+          throw new ApiError(
+            500,
+            'System role content_admin is not configured.'
+          );
+        }
+
+        // Only increment assignmentLockVersion when the target satisfies all
+        // active Content Admin eligibility predicates atomically.
+        const eligibleAssignee = await Admin.findOneAndUpdate(
+          {
+            _id: updates.handledBy,
+            isActive: true,
+            onboardingStatus: 'completed',
+            role: contentAdminRole._id,
+          },
           { $inc: { assignmentLockVersion: 1 } },
           { new: true, session }
         ).populate('role');
 
-        if (!assignee) {
-          throw new ApiError(
-            400,
-            'Selected assignee administrator does not exist.'
-          );
-        }
+        if (!eligibleAssignee) {
+          const candidateAdmin = await Admin.findById(updates.handledBy)
+            .populate('role')
+            .session(session);
 
-        if (!assignee.isActive) {
+          if (!candidateAdmin) {
+            throw new ApiError(
+              400,
+              'Selected assignee administrator does not exist.'
+            );
+          }
+
+          if (!candidateAdmin.isActive) {
+            throw new ApiError(
+              400,
+              'Enquiries can only be assigned to active Content Admin accounts.'
+            );
+          }
+
+          if (candidateAdmin.onboardingStatus !== 'completed') {
+            throw new ApiError(
+              400,
+              'Cannot assign enquiries to an administrator with pending onboarding.'
+            );
+          }
+
           throw new ApiError(
             400,
             'Enquiries can only be assigned to active Content Admin accounts.'
           );
         }
 
-        if (assignee.onboardingStatus !== 'completed') {
-          throw new ApiError(
-            400,
-            'Cannot assign enquiries to an administrator with pending onboarding.'
-          );
-        }
-
-        if (assignee.role?.name !== SYSTEM_ROLES.CONTENT_ADMIN) {
-          throw new ApiError(
-            400,
-            'Enquiries can only be assigned to active Content Admin accounts.'
-          );
-        }
-
-        nextHandledBy = assignee._id.toString();
-        nextHandledByRole = assignee.role.name;
+        nextHandledBy = eligibleAssignee._id.toString();
+        nextHandledByRole = eligibleAssignee.role.name;
       }
 
       const changedFields = [];

@@ -28,7 +28,7 @@ Implemented in **Phase 3 — Milestone 3.2B.4** using Express 4, Mongoose 8, Mon
 - **Security & Response (`201 Created`):**
   - Records `enquiry.submit` in `ActivityLog` within the same transaction without logging raw message text or secrets.
   - Returns minimal public receipt `{ id, status, submittedAt }`, never exposing `ipAddress` or `submissionHash`.
-- **Standalone Fallback Limitation:** Standalone non-replica-set local `mongod` instances fall back to non-transactional execution via conditional lock claiming + compensating lock rollback (`session === null`); full multi-document ACID atomicity requires a replica set (MongoDB Atlas or `MongoMemoryReplSet`).
+- **Standalone Fallback Limitation:** Standalone non-replica-set local `mongod` instances fall back to non-transactional execution via an atomic conditional in-flight lease (`pendingToken` / `pendingExpiresAt`) + compensating lease cleanup (`session === null`); full multi-document ACID atomicity requires a replica set (MongoDB Atlas or `MongoMemoryReplSet`).
 
 ---
 

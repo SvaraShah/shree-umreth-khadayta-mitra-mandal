@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ROLES } from '../constants/rbac.js';
@@ -6,6 +7,7 @@ import { Admin } from '../models/Admin.js';
 import { computeEnquirySubmissionHash, Enquiry } from '../models/Enquiry.js';
 import { EnquirySubmissionLock } from '../models/EnquirySubmissionLock.js';
 import { Page } from '../models/Page.js';
+import { RefreshToken } from '../models/RefreshToken.js';
 import { Role } from '../models/Role.js';
 import { Setting } from '../models/Setting.js';
 import {
@@ -15,6 +17,41 @@ import {
   startTestDatabase,
   stopTestDatabase,
 } from './testDb.js';
+
+function createDeferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+function awaitBarrier(promise, label, timeoutMs = 4000) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_res, rej) => {
+      timer = setTimeout(() => {
+        rej(new Error(`Timed out waiting for barrier: ${label}`));
+      }, timeoutMs);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+function createStandaloneSessionMock() {
+  return {
+    withTransaction: async () => {
+      const err = new Error(
+        'Transaction numbers are only allowed on a replica set'
+      );
+      err.code = 20;
+      throw err;
+    },
+    endSession: async () => {},
+  };
+}
 
 async function loginAs(app, email, password) {
   const res = await request(app).post('/api/auth/login').send({ email, password });
@@ -204,41 +241,99 @@ describe('Milestone 3.2B.4 Contact Enquiries API & Dashboard Permission Isolatio
       ]);
       expect(await Enquiry.countDocuments({ submissionHash: windowHash })).toBe(2);
 
-      // 3. E11000 on lock creation NEVER blindly assumes an enquiry was submitted.
+      // 3. Real E11000 on lock creation NEVER blindly assumes an enquiry was submitted.
       const e11000App = createIsolatedApp();
-      const orphanedPayload = {
-        fullName: 'Orphaned Lock Check',
-        email: 'orphan@example.org',
-        subject: 'E11000 Verification',
-        message: 'Ensuring E11000 checks real Enquiry rows rather than failing blindly.',
+
+      // 3a. Deterministic E11000 with an actually committed duplicate Enquiry -> 409 Conflict.
+      const realDupPayload = {
+        fullName: 'Real E11000 Duplicate',
+        email: 'e11000-real-dup@example.org',
+        subject: 'Genuine DuplicateKey Committed',
+        message: 'Pauses second request before create while first commits lock and enquiry.',
       };
-      const orphanedHash = computeEnquirySubmissionHash(orphanedPayload);
-      await EnquirySubmissionLock.create({
-        submissionHash: orphanedHash,
+      const realDupHash = computeEnquirySubmissionHash(realDupPayload);
+      const enteredDupCreate = createDeferred();
+      const allowDupCreate = createDeferred();
+      const origLockCreate = EnquirySubmissionLock.create.bind(
+        EnquirySubmissionLock
+      );
+      let lockCreateCalls = 0;
+      const lockCreateSpy = vi
+        .spyOn(EnquirySubmissionLock, 'create')
+        .mockImplementation(async (docs, opts) => {
+          const doc = Array.isArray(docs) ? docs[0] : docs;
+          if (doc?.submissionHash === realDupHash) {
+            lockCreateCalls += 1;
+            if (lockCreateCalls === 1) {
+              enteredDupCreate.resolve();
+              await allowDupCreate.promise;
+            }
+          }
+          return origLockCreate(docs, opts);
+        });
+
+      const reqDelayedDup = request(e11000App)
+        .post('/api/enquiries')
+        .send(realDupPayload)
+        .then((res) => res);
+      await awaitBarrier(enteredDupCreate.promise, 'enteredDupCreate');
+
+      const reqWinner = await request(e11000App)
+        .post('/api/enquiries')
+        .send(realDupPayload);
+      expect(reqWinner.status).toBe(201);
+
+      allowDupCreate.resolve();
+      const delayedDupRes = await reqDelayedDup;
+      expect(delayedDupRes.status).toBe(409);
+      expect(await Enquiry.countDocuments({ submissionHash: realDupHash })).toBe(1);
+      lockCreateSpy.mockRestore();
+
+      // 3b. Deterministic E11000 when an orphaned lock was committed with ZERO Enquiry -> retries & succeeds (201).
+      const orphanE11000Payload = {
+        fullName: 'Orphan E11000 Recovery',
+        email: 'orphan-e11000@example.org',
+        subject: 'Genuine DuplicateKey Orphaned Lock',
+        message: 'Verifies E11000 retries and checks Enquiries table before rejecting.',
+      };
+      const orphanE11000Hash = computeEnquirySubmissionHash(orphanE11000Payload);
+      const enteredOrphanCreate = createDeferred();
+      const allowOrphanCreate = createDeferred();
+      let orphanCalls = 0;
+      const orphanSpy = vi
+        .spyOn(EnquirySubmissionLock, 'create')
+        .mockImplementation(async (docs, opts) => {
+          const doc = Array.isArray(docs) ? docs[0] : docs;
+          if (doc?.submissionHash === orphanE11000Hash) {
+            orphanCalls += 1;
+            if (orphanCalls === 1) {
+              enteredOrphanCreate.resolve();
+              await allowOrphanCreate.promise;
+            }
+          }
+          return origLockCreate(docs, opts);
+        });
+
+      const reqOrphanRace = request(e11000App)
+        .post('/api/enquiries')
+        .send(orphanE11000Payload)
+        .then((res) => res);
+      await awaitBarrier(enteredOrphanCreate.promise, 'enteredOrphanCreate');
+
+      // Commit orphaned lock out-of-band WITHOUT any committed Enquiry document.
+      await origLockCreate({
+        submissionHash: orphanE11000Hash,
         lastSubmittedAt: new Date(),
         lockVersion: 1,
       });
-      // Notice: ZERO Enquiry rows exist for orphanedHash despite lock timestamp.
-      const orphanSubmitRes = await request(e11000App)
-        .post('/api/enquiries')
-        .send(orphanedPayload);
-      expect(orphanSubmitRes.status).toBe(201);
-      expect(await Enquiry.countDocuments({ submissionHash: orphanedHash })).toBe(1);
+      allowOrphanCreate.resolve();
 
-      // Simulate E11000 during initial lock creation where NO Enquiry exists yet:
-      const e11000NoEnquiryPayload = {
-        fullName: 'E11000 Recovery',
-        email: 'e11000@example.org',
-        subject: 'Duplicate Key Recovery',
-        message: 'Simulating concurrent E11000 when lock exists without a recent enquiry.',
-      };
-      const e11000Err = new Error('E11000 duplicate key');
-      e11000Err.code = 11000;
-      vi.spyOn(EnquirySubmissionLock, 'create').mockRejectedValueOnce(e11000Err);
-      const recoveredRes = await request(e11000App)
-        .post('/api/enquiries')
-        .send(e11000NoEnquiryPayload);
-      expect(recoveredRes.status).toBe(201);
+      const orphanRaceRes = await reqOrphanRace;
+      expect(orphanRaceRes.status).toBe(201);
+      expect(await Enquiry.countDocuments({ submissionHash: orphanE11000Hash })).toBe(
+        1
+      );
+      orphanSpy.mockRestore();
 
       // 4. TTL deletion race between findOne and findOneAndUpdate recovers cleanly.
       const ttlPayload = {
@@ -283,6 +378,75 @@ describe('Milestone 3.2B.4 Contact Enquiries API & Dashboard Permission Isolatio
         .send(rollbackPayload);
       expect(failedAuditRes.status).toBe(500);
       expect(await Enquiry.countDocuments({ submissionHash: rollbackHash })).toBe(0);
+
+      // 6. Standalone fallback mode prevents concurrent requests from clearing an active in-flight lock.
+      const standaloneApp = createIsolatedApp();
+      const startSessionSpy = vi
+        .spyOn(mongoose, 'startSession')
+        .mockImplementation(async () => createStandaloneSessionMock());
+
+      const standalonePayload = {
+        fullName: 'Standalone Race Sender',
+        email: 'standalone-race@example.org',
+        subject: 'Standalone Lease Guard',
+        message: 'Verifying concurrent fallback requests never clear in-flight lease.',
+      };
+      const standaloneHash = computeEnquirySubmissionHash(standalonePayload);
+      const enteredStandaloneEnquiryCreate = createDeferred();
+      const allowStandaloneEnquiryCreate = createDeferred();
+      const origEnquiryCreate = Enquiry.create.bind(Enquiry);
+      const enquiryCreateSpy = vi
+        .spyOn(Enquiry, 'create')
+        .mockImplementationOnce(async (docs, opts) => {
+          enteredStandaloneEnquiryCreate.resolve();
+          await allowStandaloneEnquiryCreate.promise;
+          return origEnquiryCreate(docs, opts);
+        });
+
+      const standaloneReqA = request(standaloneApp)
+        .post('/api/enquiries')
+        .send(standalonePayload)
+        .then((res) => res);
+      await awaitBarrier(
+        enteredStandaloneEnquiryCreate.promise,
+        'enteredStandaloneEnquiryCreate'
+      );
+
+      const inFlightLock = await EnquirySubmissionLock.findOne({
+        submissionHash: standaloneHash,
+      });
+      expect(inFlightLock.lastSubmittedAt).toBeNull();
+      expect(inFlightLock.pendingToken).toBeTruthy();
+
+      const standaloneReqBPromise = request(standaloneApp)
+        .post('/api/enquiries')
+        .send(standalonePayload)
+        .then((res) => res);
+
+      await new Promise((resolve) => {
+        setTimeout(resolve, 75);
+      });
+      allowStandaloneEnquiryCreate.resolve();
+
+      const [standaloneResA, standaloneResB] = await Promise.all([
+        standaloneReqA,
+        standaloneReqBPromise,
+      ]);
+      expect(
+        [standaloneResA.status, standaloneResB.status].sort((a, b) => a - b)
+      ).toEqual([201, 409]);
+      expect(await Enquiry.countDocuments({ submissionHash: standaloneHash })).toBe(
+        1
+      );
+      const settledLock = await EnquirySubmissionLock.findOne({
+        submissionHash: standaloneHash,
+      });
+      expect(settledLock.lastSubmittedAt).not.toBeNull();
+      expect(settledLock.pendingToken).toBeNull();
+      expect(settledLock.pendingExpiresAt).toBeNull();
+
+      enquiryCreateSpy.mockRestore();
+      startSessionSpy.mockRestore();
     });
   });
 
@@ -438,7 +602,15 @@ describe('Milestone 3.2B.4 Contact Enquiries API & Dashboard Permission Isolatio
         'Private internal note regarding verification call'
       );
 
-      // Super Admin cannot assign pending, inactive, Super Admin, Events Admin, or unknown accounts.
+      // Super Admin cannot assign pending, inactive, Super Admin, Events Admin, or unknown accounts,
+      // and rejected assignment attempts MUST NOT increment assignmentLockVersion.
+      const beforeRejectVersions = await Promise.all([
+        Admin.findById(pendingContent._id).select('assignmentLockVersion'),
+        Admin.findById(inactiveContent._id).select('assignmentLockVersion'),
+        Admin.findById(superAdmin._id).select('assignmentLockVersion'),
+        Admin.findById(eventsAdmin._id).select('assignmentLockVersion'),
+      ]);
+
       for (const ineligibleId of [
         pendingContent._id.toString(),
         inactiveContent._id.toString(),
@@ -452,6 +624,16 @@ describe('Milestone 3.2B.4 Contact Enquiries API & Dashboard Permission Isolatio
           .send({ handledBy: ineligibleId });
         expect(badAssign.status).toBe(400);
       }
+
+      const afterRejectVersions = await Promise.all([
+        Admin.findById(pendingContent._id).select('assignmentLockVersion'),
+        Admin.findById(inactiveContent._id).select('assignmentLockVersion'),
+        Admin.findById(superAdmin._id).select('assignmentLockVersion'),
+        Admin.findById(eventsAdmin._id).select('assignmentLockVersion'),
+      ]);
+      expect(afterRejectVersions.map((d) => d.assignmentLockVersion)).toEqual(
+        beforeRejectVersions.map((d) => d.assignmentLockVersion)
+      );
 
       // Super Admin assigns to active completed Content Admin cleanly.
       const assignRes = await request(app)
@@ -470,16 +652,162 @@ describe('Milestone 3.2B.4 Contact Enquiries API & Dashboard Permission Isolatio
       });
       expect(assignRes.body.data.enquiry.version).toBe(2);
 
+      // Explicit unassignment with handledBy: null: Content Admin -> 403, Super Admin -> 200.
+      const contentUnassignAttempt = await request(app)
+        .patch(`/api/enquiries/${enq1Id}`)
+        .set('Authorization', `Bearer ${contentToken}`)
+        .send({ handledBy: null });
+      expect(contentUnassignAttempt.status).toBe(403);
+
+      const superUnassignRes = await request(app)
+        .patch(`/api/enquiries/${enq1Id}`)
+        .set('Authorization', `Bearer ${superToken}`)
+        .send({ handledBy: null, expectedVersion: 2 });
+      expect(superUnassignRes.status).toBe(200);
+      expect(superUnassignRes.body.data.enquiry.handledBy).toBeNull();
+      expect(superUnassignRes.body.data.enquiry.version).toBe(3);
+
+      const unassignAudit = await ActivityLog.findOne({
+        action: 'enquiry.assign',
+        resourceId: enq1Id,
+        'metadata.newHandledBy': null,
+      });
+      expect(unassignAudit).not.toBeNull();
+
+      // Re-assign for expectedVersion conflict test below.
+      const reassignRes = await request(app)
+        .patch(`/api/enquiries/${enq1Id}`)
+        .set('Authorization', `Bearer ${superToken}`)
+        .send({ handledBy: contentAdmin._id.toString(), expectedVersion: 3 });
+      expect(reassignRes.status).toBe(200);
+      expect(reassignRes.body.data.enquiry.version).toBe(4);
+
+      // Query filters: status, handledBy=<id>, date-range, sorting, and validation failures.
+      await Enquiry.collection.updateOne(
+        { _id: new mongoose.Types.ObjectId(enq1Id) },
+        {
+          $set: {
+            createdAt: new Date('2026-01-10T10:00:00.000Z'),
+          },
+        }
+      );
+      await Enquiry.collection.updateOne(
+        { _id: new mongoose.Types.ObjectId(enq2Id) },
+        {
+          $set: {
+            createdAt: new Date('2026-02-15T12:00:00.000Z'),
+          },
+        }
+      );
+
+      const byStatusRes = await request(app)
+        .get('/api/enquiries?status=in_review')
+        .set('Authorization', `Bearer ${superToken}`);
+      expect(byStatusRes.status).toBe(200);
+      expect(byStatusRes.body.data.enquiries.map((e) => e.id)).toEqual([enq1Id]);
+
+      const byHandlerRes = await request(app)
+        .get(`/api/enquiries?handledBy=${contentAdmin._id.toString()}`)
+        .set('Authorization', `Bearer ${superToken}`);
+      expect(byHandlerRes.status).toBe(200);
+      expect(byHandlerRes.body.data.enquiries.map((e) => e.id)).toEqual([enq1Id]);
+
+      const byDateRangeRes = await request(app)
+        .get('/api/enquiries?fromDate=2026-02-01&toDate=2026-02-28')
+        .set('Authorization', `Bearer ${superToken}`);
+      expect(byDateRangeRes.status).toBe(200);
+      expect(byDateRangeRes.body.data.enquiries.map((e) => e.id)).toEqual([enq2Id]);
+
+      const sortedAscRes = await request(app)
+        .get('/api/enquiries?sortBy=createdAt&sortOrder=asc')
+        .set('Authorization', `Bearer ${superToken}`);
+      expect(sortedAscRes.status).toBe(200);
+      expect(sortedAscRes.body.data.enquiries.map((e) => e.id)).toEqual([
+        enq1Id,
+        enq2Id,
+      ]);
+
+      const sortedStatusDescRes = await request(app)
+        .get('/api/enquiries?sortBy=status&sortOrder=desc')
+        .set('Authorization', `Bearer ${superToken}`);
+      expect(sortedStatusDescRes.status).toBe(200);
+      expect(sortedStatusDescRes.body.data.enquiries.map((e) => e.status)).toEqual([
+        'new',
+        'in_review',
+      ]);
+
+      // Invalid query / PATCH validation failures.
+      expect(
+        (
+          await request(app)
+            .get('/api/enquiries?status=invalid_status')
+            .set('Authorization', `Bearer ${superToken}`)
+        ).status
+      ).toBe(400);
+      expect(
+        (
+          await request(app)
+            .get('/api/enquiries?handledBy=not-an-id')
+            .set('Authorization', `Bearer ${superToken}`)
+        ).status
+      ).toBe(400);
+      expect(
+        (
+          await request(app)
+            .get('/api/enquiries?sortBy=email')
+            .set('Authorization', `Bearer ${superToken}`)
+        ).status
+      ).toBe(400);
+      expect(
+        (
+          await request(app)
+            .get('/api/enquiries?fromDate=2026-03-10&toDate=2026-03-01')
+            .set('Authorization', `Bearer ${superToken}`)
+        ).status
+      ).toBe(400);
+      expect(
+        (
+          await request(app)
+            .patch('/api/enquiries/bad-id')
+            .set('Authorization', `Bearer ${superToken}`)
+            .send({ status: 'resolved' })
+        ).status
+      ).toBe(400);
+      expect(
+        (
+          await request(app)
+            .patch('/api/enquiries/507f1f77bcf86cd799439011')
+            .set('Authorization', `Bearer ${superToken}`)
+            .send({ status: 'resolved' })
+        ).status
+      ).toBe(404);
+      expect(
+        (
+          await request(app)
+            .patch(`/api/enquiries/${enq1Id}`)
+            .set('Authorization', `Bearer ${superToken}`)
+            .send({ expectedVersion: 4 })
+        ).status
+      ).toBe(400);
+      expect(
+        (
+          await request(app)
+            .patch(`/api/enquiries/${enq1Id}`)
+            .set('Authorization', `Bearer ${superToken}`)
+            .send({ status: 'resolved', unexpectedField: true })
+        ).status
+      ).toBe(400);
+
       // Parallel PATCH with same expectedVersion allows only one winner; disjoint edits preserve both.
       const [vRace1, vRace2] = await Promise.all([
         request(app)
           .patch(`/api/enquiries/${enq1Id}`)
           .set('Authorization', `Bearer ${superToken}`)
-          .send({ status: 'resolved', expectedVersion: 2 }),
+          .send({ status: 'resolved', expectedVersion: 4 }),
         request(app)
           .patch(`/api/enquiries/${enq1Id}`)
           .set('Authorization', `Bearer ${superToken}`)
-          .send({ adminNotes: 'Updated note B', expectedVersion: 2 }),
+          .send({ adminNotes: 'Updated note B', expectedVersion: 4 }),
       ]);
       expect([vRace1.status, vRace2.status].sort((a, b) => a - b)).toEqual([
         200, 409,
@@ -587,49 +915,175 @@ describe('Milestone 3.2B.4 Contact Enquiries API & Dashboard Permission Isolatio
         },
       ]);
 
-      // Race open enquiry assignment (to Handler B) concurrently against Handler B deactivation.
-      const raceDeactivateEnq = await Enquiry.create({
-        fullName: 'Race Deactivate Visitor',
-        email: 'race-deact@example.org',
-        subject: 'Deactivation Race Subject',
-        message: 'Testing assignment vs deactivation race on MongoMemoryReplSet.',
+      // Race Order 1 (Deactivation commits FIRST while Assignment holds pre-deactivation snapshot):
+      // Assignment pauses right before Admin.findOneAndUpdate; deactivation commits first;
+      // assignment resumes, receives null (400), and does NOT increment assignmentLockVersion.
+      const raceDeactivateEnqA = await Enquiry.create({
+        fullName: 'Race Deactivate Visitor A',
+        email: 'race-deact-a@example.org',
+        subject: 'Deactivation Order A',
+        message: 'Testing deactivation winning commit order deterministically.',
         status: 'new',
       });
+      const enteredOrderA = createDeferred();
+      const allowOrderA = createDeferred();
+      const origAdminFindOneAndUpdate = Admin.findOneAndUpdate.bind(Admin);
+      const orderASpy = vi
+        .spyOn(Admin, 'findOneAndUpdate')
+        .mockImplementationOnce((...args) => {
+          const query = origAdminFindOneAndUpdate(...args);
+          const origExec = query.exec.bind(query);
+          query.exec = async () => {
+            enteredOrderA.resolve();
+            await allowOrderA.promise;
+            return origExec();
+          };
+          return query;
+        });
 
-      const [assignDeactRes, deactivateRes] = await Promise.all([
-        request(app)
-          .patch(`/api/enquiries/${raceDeactivateEnq._id}`)
-          .set('Authorization', `Bearer ${superToken}`)
-          .send({ handledBy: contentAdminB._id.toString() }),
-        request(app)
-          .patch(`/api/admins/${contentAdminB._id}`)
-          .set('Authorization', `Bearer ${superToken}`)
-          .send({ isActive: false }),
-      ]);
+      const assignOrderAPromise = request(app)
+        .patch(`/api/enquiries/${raceDeactivateEnqA._id}`)
+        .set('Authorization', `Bearer ${superToken}`)
+        .send({ handledBy: contentAdminB._id.toString() })
+        .then((res) => res);
+      await awaitBarrier(enteredOrderA.promise, 'enteredOrderA');
 
-      expect(deactivateRes.status).toBe(200);
-      expect([200, 400]).toContain(assignDeactRes.status);
+      const adminBStartVersion = (
+        await Admin.findById(contentAdminB._id).select('assignmentLockVersion')
+      ).assignmentLockVersion;
+      const deactWinnerRes = await request(app)
+        .patch(`/api/admins/${contentAdminB._id}`)
+        .set('Authorization', `Bearer ${superToken}`)
+        .send({ isActive: false });
+      expect(deactWinnerRes.status).toBe(200);
 
-      const persistedAdminB = await Admin.findById(contentAdminB._id);
-      const persistedRaceDeactEnq = await Enquiry.findById(raceDeactivateEnq._id);
-      expect(persistedAdminB.isActive).toBe(false);
-      // Invariant holds regardless of which transaction acquired the lock first:
-      expect(persistedRaceDeactEnq.handledBy).toBeNull();
+      allowOrderA.resolve();
+      const assignOrderARes = await assignOrderAPromise;
+      expect(assignOrderARes.status).toBe(400);
+      orderASpy.mockRestore();
 
-      // Race open enquiry assignment (to Handler A) concurrently against Handler A demotion to Events Admin.
-      const [assignDemoteRes, demoteRes] = await Promise.all([
-        request(app)
-          .patch(`/api/enquiries/${newEnq._id}`)
-          .set('Authorization', `Bearer ${superToken}`)
-          .send({ handledBy: contentAdminA._id.toString() }),
-        request(app)
-          .patch(`/api/admins/${contentAdminA._id}`)
-          .set('Authorization', `Bearer ${superToken}`)
-          .send({ role: SYSTEM_ROLES.EVENTS_GALLERY_ADMIN }),
-      ]);
+      const adminBAfterOrderA = await Admin.findById(contentAdminB._id);
+      expect(adminBAfterOrderA.isActive).toBe(false);
+      // Incremented once by deactivation, NEVER by the rejected assignment.
+      expect(adminBAfterOrderA.assignmentLockVersion).toBe(adminBStartVersion + 1);
+      expect((await Enquiry.findById(raceDeactivateEnqA._id)).handledBy).toBeNull();
 
-      expect(demoteRes.status).toBe(200);
-      expect([200, 400]).toContain(assignDemoteRes.status);
+      // Re-activate Content Admin B for Order 2 test (Deactivation holds pre-assignment snapshot;
+      // Assignment commits handledBy FIRST -> Deactivation retries via WriteConflict -> atomically unassigns).
+      const reactivateB = await request(app)
+        .patch(`/api/admins/${contentAdminB._id}`)
+        .set('Authorization', `Bearer ${superToken}`)
+        .send({ isActive: true });
+      expect(reactivateB.status).toBe(200);
+
+      const raceDeactivateEnqB = await Enquiry.create({
+        fullName: 'Race Deactivate Visitor B',
+        email: 'race-deact-b@example.org',
+        subject: 'Deactivation Order B',
+        message: 'Testing assignment committing first then deactivation retrying.',
+        status: 'new',
+      });
+      const enteredOrderB = createDeferred();
+      const allowOrderB = createDeferred();
+      const origRefreshUpdateMany = RefreshToken.updateMany.bind(RefreshToken);
+      const orderBSpy = vi
+        .spyOn(RefreshToken, 'updateMany')
+        .mockImplementationOnce(async (...args) => {
+          enteredOrderB.resolve();
+          await allowOrderB.promise;
+          return origRefreshUpdateMany(...args);
+        });
+
+      const deactOrderBPromise = request(app)
+        .patch(`/api/admins/${contentAdminB._id}`)
+        .set('Authorization', `Bearer ${superToken}`)
+        .send({ isActive: false })
+        .then((res) => res);
+      await awaitBarrier(enteredOrderB.promise, 'enteredOrderB');
+
+      const assignWinnerRes = await request(app)
+        .patch(`/api/enquiries/${raceDeactivateEnqB._id}`)
+        .set('Authorization', `Bearer ${superToken}`)
+        .send({ handledBy: contentAdminB._id.toString() });
+      expect(assignWinnerRes.status).toBe(200);
+
+      allowOrderB.resolve();
+      const deactOrderBRes = await deactOrderBPromise;
+      expect(deactOrderBRes.status).toBe(200);
+      orderBSpy.mockRestore();
+
+      expect((await Admin.findById(contentAdminB._id)).isActive).toBe(false);
+      expect((await Enquiry.findById(raceDeactivateEnqB._id)).handledBy).toBeNull();
+
+      // Race Order 1 & 2 for Role Demotion (content_admin -> events_gallery_admin):
+      // Order 1: Demotion commits first while assignment holds pre-demotion snapshot -> 400 & no version bump.
+      const enteredDemoteOrderA = createDeferred();
+      const allowDemoteOrderA = createDeferred();
+      const demoteOrderASpy = vi
+        .spyOn(Admin, 'findOneAndUpdate')
+        .mockImplementationOnce((...args) => {
+          const query = origAdminFindOneAndUpdate(...args);
+          const origExec = query.exec.bind(query);
+          query.exec = async () => {
+            enteredDemoteOrderA.resolve();
+            await allowDemoteOrderA.promise;
+            return origExec();
+          };
+          return query;
+        });
+
+      const assignDemoteOrderAPromise = request(app)
+        .patch(`/api/enquiries/${newEnq._id}`)
+        .set('Authorization', `Bearer ${superToken}`)
+        .send({ handledBy: contentAdminA._id.toString() })
+        .then((res) => res);
+      await awaitBarrier(enteredDemoteOrderA.promise, 'enteredDemoteOrderA');
+
+      const demoteOrderARes = await request(app)
+        .patch(`/api/admins/${contentAdminA._id}`)
+        .set('Authorization', `Bearer ${superToken}`)
+        .send({ role: SYSTEM_ROLES.EVENTS_GALLERY_ADMIN });
+      expect(demoteOrderARes.status).toBe(200);
+
+      allowDemoteOrderA.resolve();
+      const assignDemoteOrderARes = await assignDemoteOrderAPromise;
+      expect(assignDemoteOrderARes.status).toBe(400);
+      demoteOrderASpy.mockRestore();
+
+      // Restore Content Admin A role, then verify Order 2: Assignment commits first ->
+      // Demotion hits WriteConflict, retries cleanly, unassigns open enquiries, preserves resolved/archived!
+      await request(app)
+        .patch(`/api/admins/${contentAdminA._id}`)
+        .set('Authorization', `Bearer ${superToken}`)
+        .send({ role: SYSTEM_ROLES.CONTENT_ADMIN });
+
+      const enteredDemoteOrderB = createDeferred();
+      const allowDemoteOrderB = createDeferred();
+      const demoteOrderBSpy = vi
+        .spyOn(RefreshToken, 'updateMany')
+        .mockImplementationOnce(async (...args) => {
+          enteredDemoteOrderB.resolve();
+          await allowDemoteOrderB.promise;
+          return origRefreshUpdateMany(...args);
+        });
+
+      const demoteOrderBPromise = request(app)
+        .patch(`/api/admins/${contentAdminA._id}`)
+        .set('Authorization', `Bearer ${superToken}`)
+        .send({ role: SYSTEM_ROLES.EVENTS_GALLERY_ADMIN })
+        .then((res) => res);
+      await awaitBarrier(enteredDemoteOrderB.promise, 'enteredDemoteOrderB');
+
+      const assignBeforeDemoteCommits = await request(app)
+        .patch(`/api/enquiries/${newEnq._id}`)
+        .set('Authorization', `Bearer ${superToken}`)
+        .send({ handledBy: contentAdminA._id.toString() });
+      expect(assignBeforeDemoteCommits.status).toBe(200);
+
+      allowDemoteOrderB.resolve();
+      const demoteOrderBRes = await demoteOrderBPromise;
+      expect(demoteOrderBRes.status).toBe(200);
+      demoteOrderBSpy.mockRestore();
 
       const [
         persistedAdminA,

@@ -20,6 +20,14 @@ const enquirySubmissionLockSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    pendingToken: {
+      type: String,
+      default: null,
+    },
+    pendingExpiresAt: {
+      type: Date,
+      default: null,
+    },
     lockVersion: {
       type: Number,
       default: 0,
