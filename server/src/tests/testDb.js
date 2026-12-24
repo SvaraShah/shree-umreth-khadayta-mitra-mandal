@@ -5,6 +5,7 @@ import { createAuthRateLimiters } from '../middleware/rateLimiters.js';
 import { ActivityLog } from '../models/ActivityLog.js';
 import { Admin } from '../models/Admin.js';
 import { Enquiry } from '../models/Enquiry.js';
+import { EnquirySubmissionLock } from '../models/EnquirySubmissionLock.js';
 import { Page } from '../models/Page.js';
 import { PasswordResetToken } from '../models/PasswordResetToken.js';
 import { RefreshToken } from '../models/RefreshToken.js';
@@ -32,6 +33,7 @@ export async function startTestDatabase() {
     Setting.init(),
     Page.init(),
     Enquiry.init(),
+    EnquirySubmissionLock.init(),
   ]);
   await seedRoles();
 }
@@ -55,6 +57,7 @@ export async function resetTestDatabase() {
     Setting.collection.deleteMany({}),
     Page.collection.deleteMany({}),
     Enquiry.deleteMany({}),
+    EnquirySubmissionLock.deleteMany({}),
   ]);
   return seedRoles();
 }

@@ -117,6 +117,17 @@ export function createAuthRateLimiters() {
     ),
   });
 
+  const enquirySubmitLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 5,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    validate: { xForwardedForHeader: false },
+    handler: createRateLimitHandler(
+      'Too many contact enquiries submitted from this IP. Please try again after an hour.'
+    ),
+  });
+
   return {
     loginIpLimiter,
     loginAccountLimiter,
@@ -126,6 +137,7 @@ export function createAuthRateLimiters() {
     adminResetInitiateLimiter,
     adminCreateLimiter,
     adminSetupResendLimiter,
+    enquirySubmitLimiter,
   };
 }
 

@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
+import { SYSTEM_ROLES } from '../constants/rbac.js';
 import { Admin } from '../models/Admin.js';
+import { Enquiry } from '../models/Enquiry.js';
 import { PasswordResetToken } from '../models/PasswordResetToken.js';
 import { RefreshToken } from '../models/RefreshToken.js';
 import { Role } from '../models/Role.js';
@@ -467,6 +469,31 @@ export async function updateAdmin({
       sessionsRevoked = true;
     }
 
+    let unassignedOpenEnquiries = 0;
+    if (roleChanged || statusChanged) {
+      targetAdmin.assignmentLockVersion =
+        (targetAdmin.assignmentLockVersion || 0) + 1;
+
+      const effectiveRoleName = nextRole ? nextRole.name : previousRoleName;
+      if (
+        !targetAdmin.isActive ||
+        effectiveRoleName !== SYSTEM_ROLES.CONTENT_ADMIN
+      ) {
+        const unassignResult = await Enquiry.updateMany(
+          {
+            handledBy: targetAdmin._id,
+            status: { $in: ['new', 'in_review'] },
+          },
+          {
+            $set: { handledBy: null },
+            $inc: { version: 1 },
+          },
+          { session }
+        );
+        unassignedOpenEnquiries = unassignResult.modifiedCount || 0;
+      }
+    }
+
     await targetAdmin.save({ session });
     await targetAdmin.populate('role');
 
@@ -490,6 +517,7 @@ export async function updateAdmin({
           previousIsActive,
           newIsActive: targetAdmin.isActive,
           sessionsRevoked,
+          unassignedOpenEnquiries,
         },
         ipAddress,
       },

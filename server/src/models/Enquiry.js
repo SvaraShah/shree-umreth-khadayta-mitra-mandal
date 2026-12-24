@@ -104,6 +104,11 @@ const enquirySchema = new mongoose.Schema(
       maxlength: 128,
       select: false,
     },
+    version: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   {
     timestamps: true,

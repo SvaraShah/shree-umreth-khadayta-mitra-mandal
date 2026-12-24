@@ -3,6 +3,7 @@ import activityLogRoutes from './activityLogRoutes.js';
 import { createAdminRoutes } from './adminRoutes.js';
 import { createAuthRoutes } from './authRoutes.js';
 import dashboardRoutes from './dashboardRoutes.js';
+import { createEnquiryRoutes } from './enquiryRoutes.js';
 import healthRoutes from './healthRoutes.js';
 import pageRoutes from './pageRoutes.js';
 import roleRoutes from './roleRoutes.js';
@@ -22,6 +23,7 @@ export function createApiRoutes(
   router.use('/roles', roleRoutes);
   router.use('/activity-logs', activityLogRoutes);
   router.use('/dashboard', dashboardRoutes);
+  router.use('/enquiries', createEnquiryRoutes(authRateLimiters));
   router.use('/pages', pageRoutes);
   router.use('/settings', settingRoutes);
 
