@@ -52,7 +52,7 @@ export function SectionHeading({
         className={cn(
           headingSizeClass,
           'text-inherit',
-          isGujarati && 'font-gujarati-heading'
+          isGujarati && 'font-gujarati-heading tracking-normal'
         )}
       >
         {title}

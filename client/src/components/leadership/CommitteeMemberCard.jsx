@@ -6,7 +6,7 @@ import { Card } from '../ui/Card.jsx';
 
 /**
  * Committee member profile card with consistent portrait frame, designation badge,
- * bilingual name support, and optional short biography.
+ * bilingual name hierarchy, and optional short biography.
  */
 export function CommitteeMemberCard({ membership }) {
   const { language, t, resolveField } = useLanguage();
@@ -28,7 +28,7 @@ export function CommitteeMemberCard({ membership }) {
       variant="default"
       padding="md"
       interactive
-      className="flex h-full flex-col justify-between gap-4"
+      className="flex h-full flex-col justify-between gap-4 rounded-sm border-bronze/30 border-t-2 border-t-burgundy bg-ivory-surface heritage-card-shadow hover:border-burgundy/45"
     >
       <div className="space-y-4">
         <ResponsiveImage
@@ -37,17 +37,18 @@ export function CommitteeMemberCard({ membership }) {
           aspect="portrait"
           placeholderLabel={t('common.photoRequired')}
           lang={language}
+          className="rounded-sm"
         />
 
         <div className="space-y-1.5 text-center">
-          <Badge variant="accent" lang={designation.resolvedLang}>
+          <Badge variant="burgundy" lang={designation.resolvedLang}>
             {designation.text}
           </Badge>
 
           <h3
             lang={primaryName.resolvedLang}
             className={cn(
-              'pt-1 text-xl font-semibold text-charcoal',
+              'pt-1 font-heading text-xl font-semibold text-burgundy-dark',
               primaryName.resolvedLang === 'gu' && 'font-gujarati-heading'
             )}
           >
@@ -71,7 +72,10 @@ export function CommitteeMemberCard({ membership }) {
       {bio.text && (
         <p
           lang={bio.resolvedLang}
-          className="border-t border-bronze/20 pt-3 text-center text-sm leading-relaxed text-charcoal/80"
+          className={cn(
+            'border-t border-bronze/20 pt-3 text-center text-sm leading-relaxed text-charcoal/80',
+            bio.resolvedLang === 'gu' && 'font-gujarati-body leading-loose'
+          )}
         >
           {bio.text}
         </p>

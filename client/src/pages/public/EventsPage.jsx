@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CommunityCtaSection } from '../../components/common/CommunityCtaSection.jsx';
 import { PageBanner } from '../../components/common/PageBanner.jsx';
 import { EventCard } from '../../components/events/EventCard.jsx';
 import { Container } from '../../components/ui/Container.jsx';
@@ -18,7 +19,7 @@ import {
 } from '../../utils/eventsAdapter.js';
 
 export default function EventsPage({ events = defaultEvents }) {
-  const { language, t, toLocalizedPath } = useLanguage();
+  const { language, isGujarati, t, toLocalizedPath } = useLanguage();
   const [activeTab, setActiveTab] = useState('upcoming');
 
   const upcomingEvents = getUpcomingPublishedEvents(events);
@@ -44,7 +45,7 @@ export default function EventsPage({ events = defaultEvents }) {
           <div
             role="tablist"
             aria-label={t('events.title')}
-            className="flex flex-wrap justify-center gap-3 border-b border-bronze/20 pb-6"
+            className="flex flex-wrap justify-center gap-3 border-b border-bronze/25 pb-6"
           >
             <button
               type="button"
@@ -54,10 +55,11 @@ export default function EventsPage({ events = defaultEvents }) {
               aria-controls="panel-events"
               onClick={() => setActiveTab('upcoming')}
               className={cn(
-                'min-h-11 border px-5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bronze',
+                'min-h-11 rounded-sm border px-5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-burgundy',
+                isGujarati && 'font-gujarati-body',
                 activeTab === 'upcoming'
-                  ? 'border-charcoal bg-charcoal text-ivory'
-                  : 'border-bronze/40 bg-sandstone/40 text-charcoal hover:border-bronze'
+                  ? 'border-burgundy bg-burgundy text-ivory'
+                  : 'border-bronze/40 bg-ivory-surface text-charcoal hover:border-burgundy hover:text-burgundy'
               )}
             >
               {t('events.upcomingTab')} ({upcomingEvents.length})
@@ -71,10 +73,11 @@ export default function EventsPage({ events = defaultEvents }) {
               aria-controls="panel-events"
               onClick={() => setActiveTab('past')}
               className={cn(
-                'min-h-11 border px-5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bronze',
+                'min-h-11 rounded-sm border px-5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-burgundy',
+                isGujarati && 'font-gujarati-body',
                 activeTab === 'past'
-                  ? 'border-charcoal bg-charcoal text-ivory'
-                  : 'border-bronze/40 bg-sandstone/40 text-charcoal hover:border-bronze'
+                  ? 'border-burgundy bg-burgundy text-ivory'
+                  : 'border-bronze/40 bg-ivory-surface text-charcoal hover:border-burgundy hover:text-burgundy'
               )}
             >
               {t('events.pastTab')} ({pastEvents.length})
@@ -101,6 +104,7 @@ export default function EventsPage({ events = defaultEvents }) {
                     : t('events.emptyPastMessage')
                 }
                 lang={language}
+                className="rounded-sm border-bronze/30 bg-ivory-surface heritage-card-shadow"
               />
             ) : (
               visibleEvents.map((event) => (
@@ -133,6 +137,22 @@ export default function EventsPage({ events = defaultEvents }) {
           </Container>
         </Section>
       )}
+
+      <CommunityCtaSection
+        variant={!hasAnyRealEvents && demoEvents.length > 0 ? 'ivory' : 'sandstone'}
+        bordered={hasAnyRealEvents || demoEvents.length === 0}
+        eyebrow={t('home.eventsSection.eyebrow')}
+        title={t('events.ctaTitle')}
+        description={t('events.ctaDescription')}
+        primaryAction={{
+          to: toLocalizedPath('/gallery'),
+          label: t('home.galleryHighlight.viewGallery'),
+        }}
+        secondaryAction={{
+          to: toLocalizedPath('/contact'),
+          label: t('about.ctaContact'),
+        }}
+      />
     </>
   );
 }

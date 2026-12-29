@@ -12,7 +12,7 @@ export function GalleryLightbox({
   onPrev,
   onNext,
 }) {
-  const { t, resolveField } = useLanguage();
+  const { isGujarati, t, resolveField } = useLanguage();
   const closeButtonRef = useRef(null);
 
   useEffect(() => {
@@ -45,15 +45,15 @@ export function GalleryLightbox({
       role="dialog"
       aria-modal="true"
       aria-label={t('gallery.lightboxLabel')}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/90 p-4 backdrop-blur-md sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/92 p-4 sm:p-6"
       onClick={onClose}
     >
       <div
-        className="glass-charcoal relative flex max-h-[92vh] w-full max-w-4xl flex-col gap-4 p-4 sm:p-6"
+        className="relative flex max-h-[92vh] w-full max-w-4xl flex-col gap-4 rounded-sm border border-bronze/40 bg-charcoal p-4 text-ivory shadow-2xl sm:p-6"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-4">
-          <p className="text-xs font-medium text-sandstone/85">
+        <div className="flex items-center justify-between gap-4 border-b border-ivory/15 pb-3">
+          <p className={cn('text-xs font-medium text-sandstone/90', isGujarati && 'font-gujarati-body')}>
             {activeIndex + 1} {t('gallery.imageCounter')} {photos.length}
           </p>
           <button
@@ -61,13 +61,16 @@ export function GalleryLightbox({
             type="button"
             onClick={onClose}
             aria-label={t('gallery.closeLightbox')}
-            className="inline-flex min-h-9 items-center border border-ivory/35 bg-ivory/10 px-3 py-1 text-xs font-medium text-ivory transition-colors hover:border-bronze hover:bg-bronze focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bronze"
+            className={cn(
+              'inline-flex min-h-9 items-center rounded-sm border border-ivory/35 bg-burgundy/80 px-3 py-1 text-xs font-medium text-ivory transition-colors hover:border-ivory hover:bg-burgundy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory',
+              isGujarati && 'font-gujarati-body'
+            )}
           >
             {t('gallery.closeLightbox')} &times;
           </button>
         </div>
 
-        <div className="flex items-center justify-center overflow-hidden bg-charcoal/60">
+        <div className="flex items-center justify-center overflow-hidden rounded-sm bg-charcoal/70">
           {currentPhoto.url ? (
             <img
               src={currentPhoto.url}
@@ -98,7 +101,10 @@ export function GalleryLightbox({
                 type="button"
                 onClick={onPrev}
                 aria-label={t('gallery.previousImage')}
-                className="inline-flex min-h-9 items-center border border-ivory/30 px-3 py-1 text-xs font-medium text-ivory transition-colors hover:border-bronze hover:bg-ivory/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bronze"
+                className={cn(
+                  'inline-flex min-h-9 items-center rounded-sm border border-ivory/30 px-3 py-1 text-xs font-medium text-ivory transition-colors hover:border-bronze hover:bg-burgundy/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory',
+                  isGujarati && 'font-gujarati-body'
+                )}
               >
                 &larr; {t('gallery.previousImage')}
               </button>
@@ -106,7 +112,10 @@ export function GalleryLightbox({
                 type="button"
                 onClick={onNext}
                 aria-label={t('gallery.nextImage')}
-                className="inline-flex min-h-9 items-center border border-ivory/30 px-3 py-1 text-xs font-medium text-ivory transition-colors hover:border-bronze hover:bg-ivory/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bronze"
+                className={cn(
+                  'inline-flex min-h-9 items-center rounded-sm border border-ivory/30 px-3 py-1 text-xs font-medium text-ivory transition-colors hover:border-bronze hover:bg-burgundy/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory',
+                  isGujarati && 'font-gujarati-body'
+                )}
               >
                 {t('gallery.nextImage')} &rarr;
               </button>

@@ -15,13 +15,14 @@ import {
   siteSettings,
 } from '../../data/content/mandalContent.js';
 import { formatDisplayDate, parseEventDate } from '../../utils/eventsAdapter.js';
+import { cn } from '../../utils/cn.js';
 
 export default function EventDetailPage({
   events = defaultEvents,
   galleryImages = defaultGalleryImages,
 }) {
   const { slug } = useParams();
-  const { language, t, resolveField, toLocalizedPath } = useLanguage();
+  const { language, isGujarati, t, resolveField, toLocalizedPath } = useLanguage();
 
   const realEvent = events.find(
     (item) => item && item.status === 'published' && item.slug === slug
@@ -100,21 +101,32 @@ export default function EventDetailPage({
               title={t('common.demoBadge')}
               message={t('events.demoBannerNotice')}
               lang={language}
+              className="rounded-sm bg-ivory-surface heritage-card-shadow"
             />
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-2">
               {event.isDemo ? (
-                <Badge variant="outline">{t('common.demoBadge')}</Badge>
+                <Badge variant="outline" lang={language}>
+                  {t('common.demoBadge')}
+                </Badge>
               ) : (
-                <Badge variant={isUpcoming ? 'solid' : 'outline'}>
+                <Badge variant={isUpcoming ? 'burgundy' : 'outline'} lang={language}>
                   {isUpcoming ? t('events.statusUpcoming') : t('events.statusPast')}
                 </Badge>
               )}
-              {dateDisplay && <Badge variant="accent">{dateDisplay}</Badge>}
+              {dateDisplay && <Badge variant="accent" lang={language}>{dateDisplay}</Badge>}
             </div>
-            <ButtonLink to={toLocalizedPath('/events')} variant="outline" size="sm">
+            <ButtonLink
+              to={toLocalizedPath('/events')}
+              variant="outline"
+              size="sm"
+              className={cn(
+                'rounded-sm hover:border-burgundy hover:text-burgundy focus-visible:outline-burgundy',
+                isGujarati && 'font-gujarati-body tracking-normal'
+              )}
+            >
               &larr; {t('events.backToEvents')}
             </ButtonLink>
           </div>
@@ -126,29 +138,59 @@ export default function EventDetailPage({
             priority
             placeholderLabel={t('common.photoRequired')}
             lang={language}
+            className="rounded-sm"
           />
 
-          <Card variant="sandstone" padding="lg" className="space-y-4">
+          <Card
+            variant="default"
+            padding="lg"
+            className="space-y-4 rounded-sm border-bronze/30 bg-ivory-surface heritage-card-shadow"
+          >
             <dl className="grid grid-cols-1 gap-4 border-b border-bronze/20 pb-4 text-sm sm:grid-cols-3">
               <div>
-                <dt className="text-xs font-medium uppercase tracking-wider text-bronze">
+                <dt
+                  className={cn(
+                    'text-xs font-semibold text-burgundy',
+                    isGujarati ? 'font-gujarati-body' : 'uppercase tracking-wider'
+                  )}
+                >
                   {t('events.dateLabel')}
                 </dt>
-                <dd className="mt-1 font-medium text-charcoal">{dateDisplay}</dd>
+                <dd className={cn('mt-1 font-medium text-charcoal', isGujarati && 'font-gujarati-body')}>
+                  {dateDisplay}
+                </dd>
               </div>
               {timeText.text && (
                 <div>
-                  <dt className="text-xs font-medium uppercase tracking-wider text-bronze">
+                  <dt
+                    className={cn(
+                      'text-xs font-semibold text-burgundy',
+                      isGujarati ? 'font-gujarati-body' : 'uppercase tracking-wider'
+                    )}
+                  >
                     {t('events.timeLabel')}
                   </dt>
-                  <dd className="mt-1 font-medium text-charcoal">{timeText.text}</dd>
+                  <dd className={cn('mt-1 font-medium text-charcoal', isGujarati && 'font-gujarati-body')}>
+                    {timeText.text}
+                  </dd>
                 </div>
               )}
               <div>
-                <dt className="text-xs font-medium uppercase tracking-wider text-bronze">
+                <dt
+                  className={cn(
+                    'text-xs font-semibold text-burgundy',
+                    isGujarati ? 'font-gujarati-body' : 'uppercase tracking-wider'
+                  )}
+                >
                   {t('events.venueLabel')}
                 </dt>
-                <dd className="mt-1 font-medium text-charcoal" lang={venue.resolvedLang}>
+                <dd
+                  className={cn(
+                    'mt-1 font-medium text-charcoal',
+                    venue.resolvedLang === 'gu' && 'font-gujarati-body'
+                  )}
+                  lang={venue.resolvedLang}
+                >
                   {venue.text}
                 </dd>
               </div>
@@ -156,7 +198,10 @@ export default function EventDetailPage({
 
             <p
               lang={description.resolvedLang}
-              className="whitespace-pre-line text-base leading-relaxed text-charcoal/85"
+              className={cn(
+                'whitespace-pre-line text-base leading-relaxed text-charcoal/85',
+                description.resolvedLang === 'gu' && 'font-gujarati-body leading-loose'
+              )}
             >
               {description.text}
             </p>

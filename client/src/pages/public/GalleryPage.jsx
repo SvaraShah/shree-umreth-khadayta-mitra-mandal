@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { CommunityCtaSection } from '../../components/common/CommunityCtaSection.jsx';
 import { PageBanner } from '../../components/common/PageBanner.jsx';
 import { ResponsiveImage } from '../../components/common/ResponsiveImage.jsx';
 import { GalleryLightbox } from '../../components/gallery/GalleryLightbox.jsx';
@@ -7,7 +8,6 @@ import { Badge } from '../../components/ui/Badge.jsx';
 import { Card } from '../../components/ui/Card.jsx';
 import { Container } from '../../components/ui/Container.jsx';
 import { Section } from '../../components/ui/Section.jsx';
-import { StatusState } from '../../components/ui/StatusState.jsx';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import {
   galleryAlbums as defaultAlbums,
@@ -20,7 +20,7 @@ export default function GalleryPage({
   albums = defaultAlbums,
   images = defaultImages,
 }) {
-  const { language, t, resolveField, toLocalizedPath } = useLanguage();
+  const { language, isGujarati, t, resolveField, toLocalizedPath } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialAlbum = searchParams.get('album') || 'all';
   const [selectedAlbumId, setSelectedAlbumId] = useState(initialAlbum);
@@ -71,16 +71,17 @@ export default function GalleryPage({
       <Section variant="ivory" spacing="lg">
         <Container>
           {publishedAlbums.length > 0 && (
-            <div className="mb-8 flex flex-wrap items-center justify-center gap-2.5 border-b border-bronze/20 pb-6">
+            <div className="mb-8 flex flex-wrap items-center justify-center gap-2.5 border-b border-bronze/25 pb-6">
               <button
                 type="button"
                 onClick={() => handleSelectAlbum('all')}
                 aria-pressed={selectedAlbumId === 'all'}
                 className={cn(
-                  'min-h-10 border px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bronze',
+                  'min-h-10 rounded-sm border px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-burgundy',
+                  isGujarati && 'font-gujarati-body',
                   selectedAlbumId === 'all'
-                    ? 'border-charcoal bg-charcoal text-ivory'
-                    : 'border-bronze/40 bg-sandstone/40 text-charcoal hover:border-bronze'
+                    ? 'border-burgundy bg-burgundy text-ivory'
+                    : 'border-bronze/40 bg-ivory-surface text-charcoal hover:border-burgundy hover:text-burgundy'
                 )}
               >
                 {t('gallery.allAlbums')}
@@ -97,10 +98,11 @@ export default function GalleryPage({
                     onClick={() => handleSelectAlbum(album._id)}
                     aria-pressed={isSelected}
                     className={cn(
-                      'min-h-10 border px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bronze',
+                      'min-h-10 rounded-sm border px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-burgundy',
+                      albumTitle.resolvedLang === 'gu' && 'font-gujarati-body',
                       isSelected
-                        ? 'border-charcoal bg-charcoal text-ivory'
-                        : 'border-bronze/40 bg-sandstone/40 text-charcoal hover:border-bronze'
+                        ? 'border-burgundy bg-burgundy text-ivory'
+                        : 'border-bronze/40 bg-ivory-surface text-charcoal hover:border-burgundy hover:text-burgundy'
                     )}
                   >
                     {albumTitle.text}
@@ -111,12 +113,55 @@ export default function GalleryPage({
           )}
 
           {visiblePhotos.length === 0 ? (
-            <StatusState
-              variant="empty"
-              title={t('gallery.emptyTitle')}
-              message={t('gallery.emptyMessage')}
-              lang={language}
-            />
+            <div className="mx-auto max-w-4xl">
+              <Card
+                variant="default"
+                padding="lg"
+                className="grid grid-cols-1 gap-6 rounded-sm border-bronze/30 bg-ivory-surface heritage-card-shadow md:grid-cols-12 md:items-center"
+              >
+                <div className="md:col-span-5">
+                  <div className="flex aspect-[16/10] flex-col items-center justify-center rounded-sm border border-bronze/25 bg-sandstone/40 p-6 text-center">
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      className="mb-2.5 h-9 w-9 text-burgundy/75"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                    >
+                      <rect x="3" y="5" width="18" height="14" rx="1.5" />
+                      <circle cx="8.5" cy="10" r="1.5" />
+                      <path d="M21 16l-5-4.5-4.5 4-3-2.5L3 17.5" />
+                    </svg>
+                    <Badge variant="outline" lang={language}>
+                      {t('home.galleryHighlight.comingSoonBadge')}
+                    </Badge>
+                  </div>
+                </div>
+
+                <div className="space-y-3 md:col-span-7">
+                  <Badge variant="burgundy" lang={language}>
+                    {t('home.galleryHighlight.comingSoonBadge')}
+                  </Badge>
+                  <h2
+                    className={cn(
+                      'font-heading text-2xl font-semibold text-burgundy-dark',
+                      isGujarati && 'font-gujarati-heading'
+                    )}
+                  >
+                    {t('gallery.emptyTitle')}
+                  </h2>
+                  <p
+                    className={cn(
+                      'text-sm leading-relaxed text-charcoal/80 sm:text-base',
+                      isGujarati && 'font-gujarati-body leading-loose'
+                    )}
+                  >
+                    {t('gallery.emptyMessage')}
+                  </p>
+                </div>
+              </Card>
+            </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {visiblePhotos.map((photo, index) => {
@@ -131,13 +176,13 @@ export default function GalleryPage({
                     variant="default"
                     padding="sm"
                     interactive
-                    className="flex flex-col justify-between gap-3"
+                    className="flex flex-col justify-between gap-3 rounded-sm border-bronze/30 bg-ivory-surface heritage-card-shadow hover:border-burgundy/45"
                   >
                     <button
                       type="button"
                       onClick={() => setLightboxIndex(index)}
                       aria-label={caption.text || albumTitle?.text || t('gallery.title')}
-                      className="group block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bronze"
+                      className="group block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-burgundy"
                     >
                       <ResponsiveImage
                         src={photo.url}
@@ -146,6 +191,7 @@ export default function GalleryPage({
                         placeholderLabel={t('common.photoRequired')}
                         imgClassName="transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transform-none"
                         lang={language}
+                        className="rounded-sm border-0"
                       />
                     </button>
 
@@ -158,7 +204,10 @@ export default function GalleryPage({
                       {caption.text && (
                         <p
                           lang={caption.resolvedLang}
-                          className="text-sm text-charcoal/85"
+                          className={cn(
+                            'text-sm text-charcoal/85',
+                            caption.resolvedLang === 'gu' && 'font-gujarati-body leading-relaxed'
+                          )}
                         >
                           {caption.text}
                         </p>
@@ -171,6 +220,22 @@ export default function GalleryPage({
           )}
         </Container>
       </Section>
+
+      <CommunityCtaSection
+        variant="sandstone"
+        bordered
+        eyebrow={t('home.galleryHighlight.eyebrow')}
+        title={t('gallery.ctaTitle')}
+        description={t('gallery.ctaDescription')}
+        primaryAction={{
+          to: toLocalizedPath('/events'),
+          label: t('home.eventsSection.viewAll'),
+        }}
+        secondaryAction={{
+          to: toLocalizedPath('/contact'),
+          label: t('about.ctaContact'),
+        }}
+      />
 
       {lightboxIndex !== null && visiblePhotos.length > 0 && (
         <GalleryLightbox

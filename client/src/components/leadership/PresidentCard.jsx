@@ -7,11 +7,11 @@ import { Button } from '../ui/Button.jsx';
 import { Card } from '../ui/Card.jsx';
 
 /**
- * Editorial president profile card with consistent portrait ratio, bilingual name display,
- * multi-tenure indicator, and expandable biography/achievements details.
+ * Editorial president profile card displaying official portrait slot, bilingual names,
+ * designation, verified tenure years, multi-tenure counts, and expandable biography/achievements.
  */
 export function PresidentCard({ tenure, highlighted = false }) {
-  const { language, t, resolveField } = useLanguage();
+  const { language, isGujarati, t, resolveField } = useLanguage();
   const [expanded, setExpanded] = useState(highlighted);
 
   const person = tenure.person || {};
@@ -22,6 +22,9 @@ export function PresidentCard({ tenure, highlighted = false }) {
       ? person.name[secondaryLang].trim()
       : '';
 
+  const designation = tenure.designation
+    ? resolveField(tenure.designation, t('presidents.designationDefault'))
+    : { text: t('presidents.designationDefault'), resolvedLang: language };
   const biography = resolveField(person.biography, '');
   const achievements = resolveField(tenure.achievements, '');
   const hasDetails = Boolean(biography.text || achievements.text);
@@ -41,7 +44,12 @@ export function PresidentCard({ tenure, highlighted = false }) {
       variant={highlighted ? 'sandstone' : 'default'}
       padding="md"
       interactive={!highlighted}
-      className={cn(highlighted && 'border-bronze/60')}
+      className={cn(
+        'rounded-sm bg-ivory-surface heritage-card-shadow',
+        highlighted
+          ? 'border-burgundy/40 border-t-4 border-t-burgundy bg-sandstone/30'
+          : 'border-bronze/30 hover:border-burgundy/45'
+      )}
     >
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-12 sm:items-start">
         <div className="sm:col-span-4 lg:col-span-3">
@@ -51,17 +59,25 @@ export function PresidentCard({ tenure, highlighted = false }) {
             aspect="portrait"
             placeholderLabel={t('common.photoRequired')}
             lang={language}
+            className="rounded-sm"
           />
         </div>
 
-        <div className="space-y-3 sm:col-span-8 lg:col-span-9">
+        <div className="space-y-3.5 sm:col-span-8 lg:col-span-9">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={highlighted ? 'solid' : 'accent'}>
+            <Badge variant={highlighted ? 'burgundy' : 'accent'} lang={language}>
               {highlighted ? t('presidents.currentHighlightTitle') : tenureText}
             </Badge>
-            {highlighted && <Badge variant="outline">{tenureText}</Badge>}
+            {highlighted && (
+              <Badge variant="outline" lang={language}>
+                {tenureText}
+              </Badge>
+            )}
+            <Badge variant="default" lang={designation.resolvedLang}>
+              {designation.text}
+            </Badge>
             {multipleTenures && (
-              <Badge variant="default">
+              <Badge variant="outline" lang={language}>
                 {t('presidents.multipleTenuresLabel')}: {multipleTenures.length}
               </Badge>
             )}
@@ -71,7 +87,7 @@ export function PresidentCard({ tenure, highlighted = false }) {
             <h3
               lang={primaryName.resolvedLang}
               className={cn(
-                'text-2xl font-semibold text-charcoal',
+                'font-heading text-2xl font-semibold text-burgundy-dark',
                 primaryName.resolvedLang === 'gu' && 'font-gujarati-heading'
               )}
             >
@@ -91,7 +107,7 @@ export function PresidentCard({ tenure, highlighted = false }) {
           </div>
 
           {multipleTenures && (
-            <p className="text-xs text-charcoal/75">
+            <p className={cn('text-xs text-charcoal/75', isGujarati && 'font-gujarati-body')}>
               {t('presidents.tenureLabel')}:{' '}
               {multipleTenures
                 .map(
@@ -112,6 +128,10 @@ export function PresidentCard({ tenure, highlighted = false }) {
                 aria-expanded={expanded}
                 aria-controls={detailsId}
                 onClick={() => setExpanded((prev) => !prev)}
+                className={cn(
+                  'rounded-sm hover:border-burgundy hover:text-burgundy focus-visible:outline-burgundy',
+                  isGujarati && 'font-gujarati-body tracking-normal'
+                )}
               >
                 {expanded ? t('presidents.hideDetails') : t('presidents.showDetails')}
               </Button>
@@ -123,20 +143,42 @@ export function PresidentCard({ tenure, highlighted = false }) {
                 >
                   {biography.text && (
                     <div>
-                      <p className="text-xs font-medium uppercase tracking-wider text-bronze">
+                      <p
+                        className={cn(
+                          'text-xs font-semibold text-burgundy',
+                          isGujarati ? 'font-gujarati-body' : 'uppercase tracking-wider'
+                        )}
+                      >
                         {t('presidents.biographyLabel')}
                       </p>
-                      <p className="mt-1" lang={biography.resolvedLang}>
+                      <p
+                        className={cn(
+                          'mt-1',
+                          biography.resolvedLang === 'gu' && 'font-gujarati-body leading-loose'
+                        )}
+                        lang={biography.resolvedLang}
+                      >
                         {biography.text}
                       </p>
                     </div>
                   )}
                   {achievements.text && (
                     <div>
-                      <p className="text-xs font-medium uppercase tracking-wider text-bronze">
+                      <p
+                        className={cn(
+                          'text-xs font-semibold text-burgundy',
+                          isGujarati ? 'font-gujarati-body' : 'uppercase tracking-wider'
+                        )}
+                      >
                         {t('presidents.achievementsLabel')}
                       </p>
-                      <p className="mt-1" lang={achievements.resolvedLang}>
+                      <p
+                        className={cn(
+                          'mt-1',
+                          achievements.resolvedLang === 'gu' && 'font-gujarati-body leading-loose'
+                        )}
+                        lang={achievements.resolvedLang}
+                      >
                         {achievements.text}
                       </p>
                     </div>

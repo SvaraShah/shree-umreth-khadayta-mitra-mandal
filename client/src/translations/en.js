@@ -220,6 +220,9 @@ export const en = {
     valuesTitle: 'Our Core Values',
     initiativesEyebrow: 'Community Service',
     initiativesTitle: 'Social & Cultural Initiatives',
+    initiativesDescription:
+      'Key areas of community fellowship, educational encouragement, and historical stewardship.',
+    ctaEyebrow: 'Community Engagement',
     ctaTitle: 'Connect With Our Leadership & Community',
     ctaDescription:
       'Explore the historical leadership archive or reach out to the Mandal office.',
@@ -235,6 +238,7 @@ export const en = {
       'A chronological record of the presidents who have guided the Mandal with dedication and service.',
     currentHighlightTitle: 'Currently Serving President',
     timelineTitle: 'Chronological Leadership Timeline',
+    designationDefault: 'President',
     presentLabel: 'Present',
     tenureLabel: 'Tenure',
     multipleTenuresLabel: 'Terms Served',
@@ -242,23 +246,28 @@ export const en = {
     achievementsLabel: 'Achievements & Contributions',
     showDetails: 'View Full Profile',
     hideDetails: 'Hide Details',
-      emptyTitle: 'Presidential Archive Pending Verification',
-      emptyMessage:
-        'Verified names, portraits, tenures, and biographies of previous and current presidents will be published here once officially provided by the Mandal.',
-    },
-    committee: {
-      title: 'Current Committee',
-      subtitle: 'Dedicated members serving the community for the current term.',
-      introEyebrow: 'Executive Body',
-      introTitle: 'Current Executive Committee',
-      introDescription:
-        'Introducing the office bearers and executive committee members stewarding Mandal initiatives.',
-      tenureLabel: 'Committee Term',
-      groupPhotoLabel: 'Executive Committee Photograph',
-      emptyTitle: 'Committee Directory Pending Verification',
-      emptyMessage:
-        'Verified committee member names, designations, and portraits will appear here once officially published through the Mandal Admin Portal.',
-    },
+    emptyTitle: 'Presidential Archive Pending Verification',
+    emptyMessage:
+      'Verified names, portraits, tenures, and biographies of previous and current presidents will be published here once officially provided by the Mandal.',
+    emptyCtaCommittee: 'View Current Committee',
+    emptyCtaContact: 'Contact Mandal Office',
+  },
+  committee: {
+    title: 'Current Committee',
+    subtitle: 'Dedicated members serving the community for the current term.',
+    introEyebrow: 'Executive Body',
+    introTitle: 'Current Executive Committee',
+    introDescription:
+      'Introducing the office bearers and executive committee members stewarding Mandal initiatives.',
+    tenureLabel: 'Committee Term',
+    groupPhotoLabel: 'Executive Committee Photograph',
+    emptyTitle: 'Committee Directory Pending Verification',
+    emptyMessage:
+      'Verified committee member names, designations, and portraits will appear here once officially published through the Mandal Admin Portal.',
+    ctaTitle: 'Leadership Continuity & Community Contact',
+    ctaDescription:
+      'Explore the chronological presidential archive or connect directly with the Mandal administration.',
+  },
   events: {
     title: 'Events',
     subtitle: 'Community gatherings, cultural programmes, and social initiatives.',
@@ -277,6 +286,9 @@ export const en = {
     emptyPastMessage:
       'Verified records of past Mandal events will appear here once published by administrators.',
     demoSectionTitle: 'Illustrative Event Layout Previews',
+    ctaTitle: 'Explore Community Memories & Share Ideas',
+    ctaDescription:
+      'Browse the gallery archive or get in touch with the Mandal office regarding upcoming programmes.',
     demoSectionNotice:
       'These demonstration cards showcase the visual layout and bilingual event experience using illustrative Gemini visuals. They are not confirmed Mandal events and do not appear in the live announcement bar.',
     demoBannerNotice:
@@ -294,6 +306,9 @@ export const en = {
     emptyTitle: 'Community Photo Gallery Coming Soon',
     emptyMessage:
       'Actual community photo albums and event photographs will be uploaded and curated through the Mandal Admin Portal. No fabricated gallery images are displayed here.',
+    ctaTitle: 'Discover Upcoming Programmes',
+    ctaDescription:
+      'Explore scheduled community events or contact the Mandal office to share verified photographs.',
     lightboxLabel: 'Image lightbox viewer',
     closeLightbox: 'Close viewer',
     previousImage: 'Previous photograph',
@@ -304,6 +319,7 @@ export const en = {
     title: 'News & Announcements',
     subtitle: 'Official notices, community updates, and important circulars.',
     publishedOn: 'Published on',
+    featuredBadge: 'Featured Circular',
     demoNoticeTitle: 'Illustrative Demonstration Articles',
     demoNoticeBody:
       'No official Mandal circulars have been published yet. The clearly marked demonstration articles below illustrate the layout until the Admin CMS is connected.',
@@ -316,6 +332,9 @@ export const en = {
     detailNotFoundMessage:
       'The requested announcement could not be found or is no longer published.',
     backToAnnouncements: 'Back to Announcements',
+    ctaTitle: 'Stay Connected With Community Activities',
+    ctaDescription:
+      'View upcoming community gatherings or send an enquiry to the Mandal office.',
   },
   contact: {
     title: 'Contact Us',
@@ -332,10 +351,7 @@ export const en = {
     mapPending: 'Official Google Maps coordinates will be linked once verified by the Mandal.',
     formTitle: 'Send Us an Enquiry',
     formDescription:
-      'Complete the form below to prepare an enquiry for the Mandal administration.',
-    pendingBackendNoticeTitle: 'Online Submission Pending Backend Integration (Phase 3)',
-    pendingBackendNoticeBody:
-      'Form validation is active, but live enquiry submission is disabled until the approved backend /api/enquiries endpoint is implemented.',
+      'Complete the form below to submit an enquiry directly to the Mandal administration.',
     fields: {
       fullName: 'Full Name',
       fullNamePlaceholder: 'Enter your full name',
@@ -348,17 +364,33 @@ export const en = {
       message: 'Message',
       messagePlaceholder: 'Write your message here...',
     },
-    submitLabel: 'Send Message (Pending API)',
-    validateOnlyLabel: 'Validate Form Fields',
-    validationSuccessNotice:
-      'All enquiry fields are valid. Live submission remains disabled until Phase 3 backend enquiry storage is connected.',
+    submitLabel: 'Send Enquiry',
+    submittingLabel: 'Submitting Enquiry...',
+    successTitle: 'Enquiry Submitted Successfully',
+    successMessage: 'Thank you. Your enquiry has been recorded for review by the Mandal administration.',
+    referenceLabel: 'Reference ID',
+    errorTitle: 'Unable to Submit Enquiry',
+    rateLimitNotice:
+      'To protect community services, submissions are rate-limited to 5 enquiries per hour.',
+    ctaTitle: 'Explore Our Mandal & Programmes',
+    ctaDescription:
+      'Learn more about our community heritage or browse upcoming Mandal gatherings.',
     errors: {
-      fullNameRequired: 'Please enter your full name.',
+      fullNameRequired: 'Please enter your full name (at least 2 characters).',
+      fullNameMax: 'Full name must not exceed 120 characters.',
       emailRequired: 'Please enter your email address.',
       emailInvalid: 'Please enter a valid email address.',
       phoneInvalid: 'Please enter a valid phone number (7–15 digits).',
-      subjectRequired: 'Please enter a subject for your enquiry.',
+      subjectRequired: 'Please enter a subject for your enquiry (at least 2 characters).',
+      subjectMax: 'Subject must not exceed 200 characters.',
       messageRequired: 'Please enter your message (at least 10 characters).',
+      messageMax: 'Message must not exceed 3000 characters.',
+      rateLimited:
+        'Too many enquiry submissions from this IP. Please try again after some time.',
+      duplicateEnquiry:
+        'A duplicate enquiry was already submitted within the last 5 minutes. Please wait before resending.',
+      networkFailure:
+        'Unable to reach the Mandal server right now. Please try again shortly.',
       formSummary: 'Please review the highlighted fields before continuing.',
     },
   },

@@ -3,9 +3,10 @@ import { Container } from '../../components/ui/Container.jsx';
 import { Section } from '../../components/ui/Section.jsx';
 import { SectionHeading } from '../../components/ui/SectionHeading.jsx';
 import { useLanguage } from '../../context/LanguageContext.jsx';
+import { cn } from '../../utils/cn.js';
 
 export default function NotFoundPage() {
-  const { language, t, toLocalizedPath } = useLanguage();
+  const { language, isGujarati, t, toLocalizedPath } = useLanguage();
 
   return (
     <Section variant="ivory" spacing="lg">
@@ -19,7 +20,15 @@ export default function NotFoundPage() {
           lang={language}
         />
         <div className="mt-8">
-          <ButtonLink to={toLocalizedPath('')} variant="primary" size="md">
+          <ButtonLink
+            to={toLocalizedPath('')}
+            variant="burgundy"
+            size="md"
+            className={cn(
+              'rounded-sm',
+              isGujarati && 'font-gujarati-body tracking-normal'
+            )}
+          >
             {t('notFound.returnHome')}
           </ButtonLink>
         </div>

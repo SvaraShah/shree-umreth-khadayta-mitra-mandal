@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Footer } from '../components/layout/Footer.jsx';
 import { Header } from '../components/layout/Header.jsx';
 import { ResponsiveImage } from '../components/common/ResponsiveImage.jsx';
 import { LanguageProvider } from '../context/LanguageContext.jsx';
+import AboutPage from '../pages/public/AboutPage.jsx';
 import AnnouncementsPage from '../pages/public/AnnouncementsPage.jsx';
 import CommitteePage from '../pages/public/CommitteePage.jsx';
 import ContactPage from '../pages/public/ContactPage.jsx';
@@ -154,17 +155,25 @@ describe('Layout, Interactive Pages, and Form Validation', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('validates ContactPage enquiry fields and never fakes backend submission', () => {
-    renderWithLanguage(<ContactPage />);
+  it('validates ContactPage enquiry fields, prevents invalid or duplicate API submissions, and handles loading/success/rate-limit states', async () => {
+    let resolveSubmit;
+    const mockSubmit = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          resolveSubmit = resolve;
+        })
+    );
 
-    const submitDisabledBtn = screen.getByRole('button', {
-      name: /Send Message \(Pending API\)/i,
-    });
-    expect(submitDisabledBtn).toBeDisabled();
+    const { unmount } = renderWithLanguage(<ContactPage onSubmitEnquiry={mockSubmit} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Validate Form Fields' }));
-    expect(screen.getByText('Please enter your full name.')).toBeInTheDocument();
+    const submitBtn = screen.getByRole('button', { name: 'Send Enquiry' });
+    fireEvent.click(submitBtn);
+
+    expect(
+      screen.getByText('Please enter your full name (at least 2 characters).')
+    ).toBeInTheDocument();
     expect(screen.getByText('Please enter your email address.')).toBeInTheDocument();
+    expect(mockSubmit).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText(/Full Name/i), {
       target: { value: 'Test Visitor' },
@@ -176,13 +185,56 @@ describe('Layout, Interactive Pages, and Form Validation', () => {
       target: { value: 'Community Enquiry' },
     });
     fireEvent.change(screen.getByLabelText(/Message/i), {
-      target: { value: 'Hello, checking form validation.' },
+      target: { value: 'Hello, testing enquiry API integration cleanly.' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Validate Form Fields' }));
+    fireEvent.click(submitBtn);
+    expect(mockSubmit).toHaveBeenCalledTimes(1);
+    const loadingBtn = screen.getByRole('button', { name: 'Submitting Enquiry...' });
+    expect(loadingBtn).toBeDisabled();
+
+    // Prevent accidental duplicate submission while in flight
+    fireEvent.click(loadingBtn);
+    expect(mockSubmit).toHaveBeenCalledTimes(1);
+
+    resolveSubmit({
+      success: true,
+      data: { enquiry: { id: 'enq-test-123' } },
+    });
+
     expect(
-      screen.getByText(/All enquiry fields are valid. Live submission remains disabled/i)
+      await screen.findByText('Enquiry Submitted Successfully')
     ).toBeInTheDocument();
+    expect(screen.getByText(/Reference ID: enq-test-123/)).toBeInTheDocument();
+    unmount();
+
+    // Verify 429 rate-limit error handling
+    const rateLimitedSubmit = vi.fn().mockRejectedValue({
+      status: 429,
+      message: 'Rate limit exceeded',
+    });
+    renderWithLanguage(<ContactPage onSubmitEnquiry={rateLimitedSubmit} />);
+
+    fireEvent.change(screen.getByLabelText(/Full Name/i), {
+      target: { value: 'Second Visitor' },
+    });
+    fireEvent.change(screen.getByLabelText(/Email Address/i), {
+      target: { value: 'two@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/Subject/i), {
+      target: { value: 'Rate Limit Check' },
+    });
+    fireEvent.change(screen.getByLabelText(/Message/i), {
+      target: { value: 'Testing backend rate limit feedback state.' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send Enquiry' }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Too many enquiry submissions from this IP/i)
+      ).toBeInTheDocument();
+    });
   });
 
   it('keeps leadership and gallery empty by default while separating demo showcases', () => {
@@ -370,5 +422,158 @@ describe('Layout, Interactive Pages, and Form Validation', () => {
     expect(screen.queryByText('Annual Community Gathering (Illustrative Demo)')).not.toBeInTheDocument();
     expect(screen.queryByText('Community Photo Gallery Coming Soon')).not.toBeInTheDocument();
     expect(screen.queryByText('Presidential Archive Pending Verification')).not.toBeInTheDocument();
+  });
+
+  it('renders redesigned AboutPage sections, bilingual content, honest pending establishment info, and CTAs', () => {
+    const { unmount } = renderWithLanguage(<AboutPage />, '/en/about');
+    expect(screen.getByRole('heading', { level: 1, name: 'About Us' })).toBeInTheDocument();
+    expect(screen.getByText('Establishment Information')).toBeInTheDocument();
+    expect(screen.getByText('Pending official verification from the Mandal')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /View Our Presidents/i })).toHaveAttribute(
+      'href',
+      '/en/presidents'
+    );
+    expect(screen.getByRole('link', { name: 'Contact Us' })).toHaveAttribute('href', '/en/contact');
+    unmount();
+
+    renderWithLanguage(<AboutPage />, '/gu/about');
+    expect(screen.getByRole('heading', { level: 1, name: 'અમારા વિશે' })).toBeInTheDocument();
+    expect(screen.getByText('મંડળ તરફથી સત્તાવાર ચકાસણી બાકી')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /અમારા પ્રમુખો જુઓ/ })).toHaveAttribute(
+      'href',
+      '/gu/presidents'
+    );
+  });
+
+  it('renders PresidentsPage chronological timeline list, empty state, and localized CTAs', () => {
+    const persons = [
+      {
+        _id: 'pres-1',
+        name: { en: 'Sample Current President', gu: 'નમૂનારૂપ વર્તમાન પ્રમુખ' },
+        biography: { en: 'Sample bio details.', gu: 'નમૂનારૂપ પરિચય.' },
+      },
+      {
+        _id: 'pres-2',
+        name: { en: 'Sample Past President', gu: 'નમૂનારૂપ ભૂતપૂર્વ પ્રમુખ' },
+      },
+    ];
+    const tenures = [
+      { _id: 'ten-1', personId: 'pres-1', fromYear: 2024, toYear: null, status: 'published' },
+      { _id: 'ten-2', personId: 'pres-2', fromYear: 2018, toYear: 2022, status: 'published' },
+    ];
+
+    renderWithLanguage(<PresidentsPage persons={persons} tenures={tenures} />, '/en/presidents');
+
+    const timelineHeading = screen.getByRole('heading', {
+      level: 2,
+      name: 'Chronological Leadership Timeline',
+    });
+    const timelineSection = timelineHeading.closest('section');
+    const items = within(timelineSection).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(screen.getAllByText('Sample Current President').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('Sample Past President')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /View Current Committee/i })).toHaveAttribute(
+      'href',
+      '/en/committee'
+    );
+  });
+
+  it('renders CommitteePage published members, designation hierarchy, and Gujarati empty state', () => {
+    const persons = [
+      {
+        _id: 'cm-1',
+        name: { en: 'Sample Committee Bearer', gu: 'નમૂનારૂપ સમિતિ સભ્ય' },
+      },
+    ];
+    const memberships = [
+      {
+        _id: 'mem-1',
+        personId: 'cm-1',
+        designation: { en: 'Secretary', gu: 'મંત્રી' },
+        displayOrder: 1,
+        status: 'published',
+      },
+      {
+        _id: 'mem-draft',
+        personId: 'cm-1',
+        designation: { en: 'Hidden Draft Role', gu: 'ડ્રાફ્ટ' },
+        status: 'draft',
+      },
+    ];
+    const term = { title: { en: '2025–2027 Term', gu: '૨૦૨૫–૨૦૨૭ કાર્યકાળ' } };
+
+    const { unmount } = renderWithLanguage(
+      <CommitteePage persons={persons} memberships={memberships} term={term} />,
+      '/en/committee'
+    );
+    expect(screen.getByText('Sample Committee Bearer')).toBeInTheDocument();
+    expect(screen.getByText('Secretary')).toBeInTheDocument();
+    expect(screen.queryByText('Hidden Draft Role')).not.toBeInTheDocument();
+    expect(screen.getByText(/Committee Term: 2025–2027 Term/)).toBeInTheDocument();
+    unmount();
+
+    renderWithLanguage(<CommitteePage />, '/gu/committee');
+    expect(screen.getByText('સમિતિની યાદી ચકાસણી માટે બાકી છે')).toBeInTheDocument();
+  });
+
+  it('hides illustrative demo section on EventsPage when published CMS events exist', () => {
+    const realEvents = [
+      {
+        _id: 'ev-pub-1',
+        slug: 'published-milan',
+        status: 'published',
+        eventDate: '2099-09-10T10:00:00.000Z',
+        title: { en: 'Official Community Milan', gu: 'સત્તાવાર મિલન' },
+        venue: { en: 'Mandal Hall', gu: 'મંડળ હોલ' },
+        description: { en: 'Verified official programme.', gu: 'પ્રમાણિત કાર્યક્રમ.' },
+      },
+    ];
+
+    renderWithLanguage(<EventsPage events={realEvents} />, '/en/events');
+    expect(screen.getByText('Official Community Milan')).toBeInTheDocument();
+    expect(screen.queryByText('Illustrative Event Layout Previews')).not.toBeInTheDocument();
+  });
+
+  it('filters unpublished albums on GalleryPage and prioritizes published announcements over demo notices', () => {
+    const albums = [
+      { _id: 'alb-pub', status: 'published', title: { en: 'Public Album', gu: 'જાહેર' } },
+      { _id: 'alb-draft', status: 'draft', title: { en: 'Hidden Draft Album', gu: 'ડ્રાફ્ટ' } },
+    ];
+    const images = [
+      { _id: 'p1', albumId: 'alb-pub', url: '/pub.jpg', caption: { en: 'Published Photo', gu: '૧' } },
+      { _id: 'p2', albumId: 'alb-draft', url: '/draft.jpg', caption: { en: 'Draft Photo', gu: '૨' } },
+    ];
+    const { unmount } = renderWithLanguage(
+      <GalleryPage albums={albums} images={images} />,
+      '/en/gallery'
+    );
+    expect(screen.getByRole('button', { name: 'Public Album' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Hidden Draft Album' })).not.toBeInTheDocument();
+    expect(screen.getByText('Published Photo')).toBeInTheDocument();
+    expect(screen.queryByText('Draft Photo')).not.toBeInTheDocument();
+    unmount();
+
+    const realAnnouncements = [
+      {
+        _id: 'ann-pub',
+        slug: 'official-circular-1',
+        status: 'published',
+        publishedAt: '2026-12-10T10:00:00.000Z',
+        title: { en: 'Official Verified Notice', gu: 'સત્તાવાર સૂચના' },
+        summary: { en: 'Published official circular.', gu: 'પ્રકાશિત પરિપત્ર.' },
+      },
+      {
+        _id: 'ann-draft',
+        slug: 'draft-circular-2',
+        status: 'draft',
+        publishedAt: '2026-12-11T10:00:00.000Z',
+        title: { en: 'Unpublished Draft Notice', gu: 'ડ્રાફ્ટ' },
+      },
+    ];
+    renderWithLanguage(<AnnouncementsPage announcements={realAnnouncements} />, '/en/announcements');
+    expect(screen.getByText('Official Verified Notice')).toBeInTheDocument();
+    expect(screen.queryByText('Unpublished Draft Notice')).not.toBeInTheDocument();
+    expect(screen.queryByText('Illustrative Demonstration Articles')).not.toBeInTheDocument();
   });
 });

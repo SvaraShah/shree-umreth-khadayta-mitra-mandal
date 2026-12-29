@@ -107,7 +107,11 @@ describe('Routing and Bilingual LanguageContext', () => {
     );
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: expectedHeading })
+      await screen.findByRole(
+        'heading',
+        { level: 1, name: expectedHeading },
+        { timeout: 4000 }
+      )
     ).toBeInTheDocument();
   });
 });

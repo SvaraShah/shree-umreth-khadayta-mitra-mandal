@@ -1,3 +1,4 @@
+import { CommunityCtaSection } from '../../components/common/CommunityCtaSection.jsx';
 import { PageBanner } from '../../components/common/PageBanner.jsx';
 import { ResponsiveImage } from '../../components/common/ResponsiveImage.jsx';
 import { CommitteeMemberCard } from '../../components/leadership/CommitteeMemberCard.jsx';
@@ -51,33 +52,36 @@ export default function CommitteePage({
               description={t('committee.introDescription')}
               align="center"
               lang={language}
+              titleId="committee-intro-heading"
             />
             {termLabel && (
-              <Badge variant="accent" lang={termLabel.resolvedLang}>
+              <Badge variant="burgundy" lang={termLabel.resolvedLang}>
                 {t('committee.tenureLabel')}: {termLabel.text}
               </Badge>
             )}
           </div>
 
           {activeTerm?.groupPhoto?.url && (
-            <div className="mx-auto mt-8 max-w-4xl">
+            <div className="mx-auto mt-8 max-w-4xl rounded-sm border border-bronze/25 bg-ivory-surface p-2 heritage-card-shadow">
               <ResponsiveImage
                 src={activeTerm.groupPhoto.url}
                 alt={t('committee.groupPhotoLabel')}
                 aspect="landscape"
                 placeholderLabel={t('common.photoRequired')}
                 lang={language}
+                className="border-0"
               />
             </div>
           )}
 
           {members.length === 0 ? (
-            <div className="mt-10">
+            <div className="mx-auto mt-10 max-w-3xl">
               <StatusState
                 variant="empty"
                 title={t('committee.emptyTitle')}
                 message={t('committee.emptyMessage')}
                 lang={language}
+                className="rounded-sm border-bronze/30 bg-ivory-surface heritage-card-shadow"
               />
             </div>
           ) : (
@@ -89,6 +93,22 @@ export default function CommitteePage({
           )}
         </Container>
       </Section>
+
+      <CommunityCtaSection
+        variant="sandstone"
+        bordered
+        eyebrow={t('home.leadership.eyebrow')}
+        title={t('committee.ctaTitle')}
+        description={t('committee.ctaDescription')}
+        primaryAction={{
+          to: toLocalizedPath('/presidents'),
+          label: t('about.ctaPresidents'),
+        }}
+        secondaryAction={{
+          to: toLocalizedPath('/contact'),
+          label: t('about.ctaContact'),
+        }}
+      />
     </>
   );
 }

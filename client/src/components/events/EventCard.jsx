@@ -11,7 +11,7 @@ import { Card } from '../ui/Card.jsx';
  * illustrative demonstration records.
  */
 export function EventCard({ event, isUpcoming = true }) {
-  const { language, t, resolveField, toLocalizedPath } = useLanguage();
+  const { language, isGujarati, t, resolveField, toLocalizedPath } = useLanguage();
   const title = resolveField(event.title);
   const venue = resolveField(event.venue);
   const description = resolveField(event.summary || event.description);
@@ -29,7 +29,7 @@ export function EventCard({ event, isUpcoming = true }) {
       variant="default"
       padding="md"
       interactive
-      className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-center"
+      className="grid grid-cols-1 gap-6 rounded-sm border-bronze/30 bg-ivory-surface heritage-card-shadow hover:border-burgundy/45 md:grid-cols-12 md:items-center"
     >
       <div className="md:col-span-5">
         <ResponsiveImage
@@ -38,20 +38,23 @@ export function EventCard({ event, isUpcoming = true }) {
           aspect="landscape"
           placeholderLabel={t('common.photoRequired')}
           lang={language}
+          className="rounded-sm"
         />
       </div>
 
       <div className="space-y-3 md:col-span-7">
         <div className="flex flex-wrap items-center gap-2">
           {event.isDemo ? (
-            <Badge variant="outline">{t('common.demoBadge')}</Badge>
+            <Badge variant="outline" lang={language}>
+              {t('common.demoBadge')}
+            </Badge>
           ) : (
-            <Badge variant={isUpcoming ? 'solid' : 'outline'}>
+            <Badge variant={isUpcoming ? 'burgundy' : 'outline'} lang={language}>
               {isUpcoming ? t('events.statusUpcoming') : t('events.statusPast')}
             </Badge>
           )}
           {dateText && (
-            <span className="text-xs font-medium text-bronze">
+            <span className={cn('text-xs font-medium text-bronze', isGujarati && 'font-gujarati-body')}>
               {dateText}
               {timeText.text ? ` · ${timeText.text}` : ''}
             </span>
@@ -61,7 +64,7 @@ export function EventCard({ event, isUpcoming = true }) {
         <h3
           lang={title.resolvedLang}
           className={cn(
-            'text-2xl font-semibold text-charcoal',
+            'font-heading text-2xl font-semibold text-burgundy-dark',
             title.resolvedLang === 'gu' && 'font-gujarati-heading'
           )}
         >
@@ -69,14 +72,17 @@ export function EventCard({ event, isUpcoming = true }) {
         </h3>
 
         {venue.text && (
-          <p className="text-xs font-medium text-charcoal/75">
+          <p className={cn('text-xs font-medium text-charcoal/75', isGujarati && 'font-gujarati-body')}>
             {t('events.venueLabel')}: <span lang={venue.resolvedLang}>{venue.text}</span>
           </p>
         )}
 
         <p
           lang={description.resolvedLang}
-          className="text-sm leading-relaxed text-charcoal/80"
+          className={cn(
+            'text-sm leading-relaxed text-charcoal/80',
+            description.resolvedLang === 'gu' && 'font-gujarati-body leading-loose'
+          )}
         >
           {description.text}
         </p>
@@ -86,6 +92,10 @@ export function EventCard({ event, isUpcoming = true }) {
             to={toLocalizedPath(`/events/${event.slug}`)}
             variant="outline"
             size="sm"
+            className={cn(
+              'rounded-sm hover:border-burgundy hover:text-burgundy focus-visible:outline-burgundy',
+              isGujarati && 'font-gujarati-body tracking-normal'
+            )}
           >
             {t('common.viewDetails')} &rarr;
           </ButtonLink>
@@ -93,8 +103,9 @@ export function EventCard({ event, isUpcoming = true }) {
           {event.albumId && (
             <ButtonLink
               to={toLocalizedPath(`/gallery?album=${encodeURIComponent(event.albumId)}`)}
-              variant="secondary"
+              variant="ivoryOutline"
               size="sm"
+              className={cn('rounded-sm', isGujarati && 'font-gujarati-body tracking-normal')}
             >
               {t('events.relatedAlbum')}
             </ButtonLink>

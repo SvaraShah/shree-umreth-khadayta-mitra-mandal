@@ -57,7 +57,7 @@ export function HomeHero() {
             id="home-hero-title"
             className={cn(
               'mt-3 font-heading text-3xl font-semibold leading-[1.12] tracking-tight text-burgundy-dark sm:text-5xl lg:text-[3.35rem]',
-              isGujarati && 'font-gujarati-heading leading-snug'
+              isGujarati && 'font-gujarati-heading leading-snug tracking-normal'
             )}
           >
             {t('home.hero.title')}

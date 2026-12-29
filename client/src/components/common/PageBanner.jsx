@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
-import { Container } from '../ui/Container.jsx';
 import { cn } from '../../utils/cn.js';
+import { Container } from '../ui/Container.jsx';
 
 /**
- * Editorial dark-charcoal page banner matching the reference design across internal pages.
+ * Editorial heritage page banner aligned with the Ivory, Deep Burgundy, and Muted Bronze
+ * visual system across all internal public pages.
  */
 export function PageBanner({
   title,
@@ -18,7 +19,7 @@ export function PageBanner({
     <section
       aria-label={title}
       lang={lang}
-      className="relative overflow-hidden border-b border-bronze/30 bg-charcoal text-ivory"
+      className="relative overflow-hidden border-b border-bronze/25 bg-sandstone text-charcoal"
     >
       {backgroundImage ? (
         <img
@@ -28,41 +29,35 @@ export function PageBanner({
           width={1600}
           height={540}
           loading="eager"
-          className="absolute inset-0 h-full w-full object-cover opacity-50"
+          className="absolute inset-0 h-full w-full object-cover object-center"
         />
       ) : (
-        <>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_30%,rgba(139,115,85,0.22),transparent_60%)]"
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1200 260"
+          preserveAspectRatio="xMidYMid slice"
+          className="pointer-events-none absolute inset-0 h-full w-full text-bronze/25"
+          fill="none"
+        >
+          <path
+            d="M0 230 H1200 M680 230 V140 C680 105 715 88 745 88 C775 88 810 105 810 140 V230 M810 230 V110 C810 70 855 42 900 26 C945 42 990 70 990 110 V230 M990 230 V140 C990 105 1025 88 1055 88 C1085 88 1120 105 1120 140 V230"
+            stroke="currentColor"
+            strokeWidth="1.5"
           />
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 1200 260"
-            preserveAspectRatio="xMidYMid slice"
-            className="pointer-events-none absolute inset-0 h-full w-full text-bronze/40"
-            fill="none"
-          >
-            <path
-              d="M0 230 H1200 M680 230 V140 C680 105 715 88 745 88 C775 88 810 105 810 140 V230 M810 230 V110 C810 70 855 42 900 26 C945 42 990 70 990 110 V230 M990 230 V140 C990 105 1025 88 1055 88 C1085 88 1120 105 1120 140 V230"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            />
-          </svg>
-        </>
+        </svg>
       )}
 
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-r from-charcoal/95 via-charcoal/80 to-charcoal/45"
+        className="absolute inset-0 bg-gradient-to-b from-ivory/95 via-ivory/90 to-ivory/82 md:bg-gradient-to-r md:from-ivory/96 md:via-ivory/88 md:to-ivory/35"
       />
 
-      <Container className="relative z-10 py-12 sm:py-16 lg:py-20">
+      <Container className="relative z-10 py-11 sm:py-14 lg:py-18">
         {breadcrumbs.length > 0 && (
           <nav aria-label="Breadcrumb" className="mb-3">
             <ol
               className={cn(
-                'flex flex-wrap items-center gap-2 text-xs text-sandstone/85',
+                'flex flex-wrap items-center gap-2 text-xs text-charcoal/75',
                 isGujarati && 'font-gujarati-body'
               )}
             >
@@ -78,12 +73,15 @@ export function PageBanner({
                     {crumb.to && !isLast ? (
                       <Link
                         to={crumb.to}
-                        className="transition-colors hover:text-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bronze"
+                        className="transition-colors hover:text-burgundy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-burgundy"
                       >
                         {crumb.label}
                       </Link>
                     ) : (
-                      <span aria-current={isLast ? 'page' : undefined} className="text-ivory">
+                      <span
+                        aria-current={isLast ? 'page' : undefined}
+                        className="font-medium text-burgundy"
+                      >
                         {crumb.label}
                       </span>
                     )}
@@ -94,10 +92,12 @@ export function PageBanner({
           </nav>
         )}
 
+        <div aria-hidden="true" className="mb-3 h-0.5 w-12 bg-burgundy" />
+
         <h1
           className={cn(
-            'text-3xl font-semibold tracking-tight text-ivory sm:text-4xl lg:text-5xl',
-            isGujarati && 'font-gujarati-heading'
+            'font-heading text-3xl font-semibold tracking-tight text-burgundy-dark sm:text-4xl lg:text-[2.75rem]',
+            isGujarati && 'font-gujarati-heading leading-snug tracking-normal'
           )}
         >
           {title}
@@ -106,8 +106,8 @@ export function PageBanner({
         {subtitle && (
           <p
             className={cn(
-              'mt-3 max-w-2xl text-sm leading-relaxed text-sandstone/90 sm:text-base',
-              isGujarati && 'font-gujarati-body'
+              'mt-3 max-w-2xl text-sm leading-relaxed text-charcoal/85 sm:text-base lg:text-lg',
+              isGujarati && 'font-gujarati-body leading-loose'
             )}
           >
             {subtitle}

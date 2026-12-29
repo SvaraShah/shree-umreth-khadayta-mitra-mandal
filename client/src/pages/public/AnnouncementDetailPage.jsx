@@ -1,4 +1,5 @@
 import { useParams } from 'react-router-dom';
+import { CommunityCtaSection } from '../../components/common/CommunityCtaSection.jsx';
 import { PageBanner } from '../../components/common/PageBanner.jsx';
 import { ResponsiveImage } from '../../components/common/ResponsiveImage.jsx';
 import { Badge } from '../../components/ui/Badge.jsx';
@@ -13,17 +14,18 @@ import {
   announcements as defaultAnnouncements,
   siteSettings,
 } from '../../data/content/mandalContent.js';
+import { cn } from '../../utils/cn.js';
 import { formatDisplayDate } from '../../utils/eventsAdapter.js';
 
 export default function AnnouncementDetailPage({ announcements = defaultAnnouncements }) {
   const { slug } = useParams();
-  const { language, t, resolveField, toLocalizedPath } = useLanguage();
+  const { language, isGujarati, t, resolveField, toLocalizedPath } = useLanguage();
 
   const realItem = announcements.find(
     (entry) => entry && entry.status === 'published' && entry.slug === slug
   );
   const demoItem =
-    announcements.length === 0
+    announcements.filter((entry) => entry && entry.status === 'published').length === 0
       ? demoAnnouncements.find((entry) => entry.slug === slug)
       : null;
   const item = realItem || demoItem || null;
@@ -47,8 +49,14 @@ export default function AnnouncementDetailPage({ announcements = defaultAnnounce
               title={t('announcements.detailNotFoundTitle')}
               message={t('announcements.detailNotFoundMessage')}
               lang={language}
+              className="rounded-sm bg-ivory-surface heritage-card-shadow"
             />
-            <ButtonLink to={toLocalizedPath('/announcements')} variant="outline" size="sm">
+            <ButtonLink
+              to={toLocalizedPath('/announcements')}
+              variant="outline"
+              size="sm"
+              className="rounded-sm hover:border-burgundy hover:text-burgundy"
+            >
               &larr; {t('announcements.backToAnnouncements')}
             </ButtonLink>
           </Container>
@@ -87,17 +95,30 @@ export default function AnnouncementDetailPage({ announcements = defaultAnnounce
               title={t('common.demoBadge')}
               message={t('announcements.demoBannerNotice')}
               lang={language}
+              className="rounded-sm bg-ivory-surface heritage-card-shadow"
             />
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-2">
               {item.isDemo && (
-                <Badge variant="outline">{t('common.demoBadge')}</Badge>
+                <Badge variant="outline" lang={language}>
+                  {t('common.demoBadge')}
+                </Badge>
               )}
-              <Badge variant="accent">{dateDisplay}</Badge>
+              <Badge variant="burgundy" lang={language}>
+                {dateDisplay}
+              </Badge>
             </div>
-            <ButtonLink to={toLocalizedPath('/announcements')} variant="outline" size="sm">
+            <ButtonLink
+              to={toLocalizedPath('/announcements')}
+              variant="outline"
+              size="sm"
+              className={cn(
+                'rounded-sm hover:border-burgundy hover:text-burgundy focus-visible:outline-burgundy',
+                isGujarati && 'font-gujarati-body tracking-normal'
+              )}
+            >
               &larr; {t('announcements.backToAnnouncements')}
             </ButtonLink>
           </div>
@@ -109,19 +130,43 @@ export default function AnnouncementDetailPage({ announcements = defaultAnnounce
               aspect="landscape"
               priority
               lang={language}
+              className="rounded-sm"
             />
           )}
 
-          <Card variant="sandstone" padding="lg">
+          <Card
+            variant="default"
+            padding="lg"
+            className="rounded-sm border-bronze/30 bg-ivory-surface heritage-card-shadow"
+          >
             <p
               lang={body.resolvedLang}
-              className="whitespace-pre-line text-base leading-relaxed text-charcoal/85"
+              className={cn(
+                'whitespace-pre-line text-base leading-relaxed text-charcoal/85',
+                body.resolvedLang === 'gu' && 'font-gujarati-body leading-loose'
+              )}
             >
               {body.text}
             </p>
           </Card>
         </Container>
       </Section>
+
+      <CommunityCtaSection
+        variant="sandstone"
+        bordered
+        eyebrow={t('home.announcementsSection.eyebrow')}
+        title={t('announcements.ctaTitle')}
+        description={t('announcements.ctaDescription')}
+        primaryAction={{
+          to: toLocalizedPath('/events'),
+          label: t('home.eventsSection.viewAll'),
+        }}
+        secondaryAction={{
+          to: toLocalizedPath('/contact'),
+          label: t('about.ctaContact'),
+        }}
+      />
     </>
   );
 }
