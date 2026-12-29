@@ -4,6 +4,7 @@ const VARIANT_CLASSES = {
   default: 'border-bronze/35 bg-sandstone/60 text-charcoal',
   accent: 'border-bronze bg-bronze/15 text-charcoal',
   solid: 'border-charcoal bg-charcoal text-ivory',
+  burgundy: 'border-burgundy bg-burgundy text-ivory',
   outline: 'border-bronze/60 bg-transparent text-charcoal',
 };
 

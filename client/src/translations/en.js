@@ -50,16 +50,68 @@ export const en = {
   },
   home: {
     hero: {
-      eyebrow: 'Official Digital Portal',
+      eyebrow: 'Welcome to',
       title: 'Shree Umreth Khadayta Mitra Mandal',
       subtitle: 'Preserving community heritage, leadership, culture, and unity.',
+      highlights: [
+        'Preserving Heritage',
+        'Strengthening Bonds',
+        'Serving Our Community',
+      ],
       primaryCta: 'About Us',
       secondaryCta: 'Our Presidents',
       imagePlaceholder: '[OFFICIAL COMMUNITY HERO PHOTOGRAPH PENDING]',
+      imageAlt:
+        'Heritage sandstone courtyard architecture — temporary background until an official Mandal photograph is provided',
+    },
+    quickAccess: {
+      regionLabel: 'Quick access navigation',
+      items: [
+        {
+          id: 'community',
+          path: '/about',
+          title: 'Our Community',
+          subtitle: 'United Families',
+        },
+        {
+          id: 'events',
+          path: '/events',
+          title: 'Upcoming Events',
+          subtitle: 'Gatherings & Meets',
+        },
+        {
+          id: 'gallery',
+          path: '/gallery',
+          title: 'Gallery',
+          subtitle: 'Memorable Moments',
+        },
+        {
+          id: 'news',
+          path: '/announcements',
+          title: 'News & Updates',
+          subtitle: 'Stay Informed',
+        },
+        {
+          id: 'involved',
+          path: '/contact',
+          title: 'Get Involved',
+          subtitle: 'Connect With Us',
+        },
+      ],
+    },
+    intro: {
+      eyebrow: 'Community Identity',
+      title: 'About Our Community',
+      supportingParagraph:
+        'Rooted in shared traditions and mutual goodwill, the Mandal preserves historical leadership records, celebrates community culture, and fosters participation across generations.',
+      cta: 'Explore Our Story',
+      imageAlt:
+        'Traditional carved wooden courtyard architecture — temporary heritage imagery until authentic Mandal photography is uploaded',
+      imageCaption: 'Temporary heritage visual · Official Mandal photography pending',
     },
     welcome: {
-      eyebrow: 'Community Identity',
-      title: 'Welcome to Our Mandal',
+      eyebrow: 'Values & Purpose',
+      title: 'Our Guiding Values',
       description:
         'Shree Umreth Khadayta Mitra Mandal is dedicated to preserving our heritage, strengthening community bonds, and supporting social, cultural, and educational initiatives.',
       learnMore: 'Explore Our Story',
@@ -86,6 +138,38 @@ export const en = {
         },
       ],
     },
+    eventsSection: {
+      eyebrow: 'Community Programmes',
+      title: 'Upcoming & Featured Events',
+      description:
+        'Cultural gatherings, seasonal celebrations, and community programmes organized for Mandal families.',
+      viewAll: 'View All Events',
+      demoNote:
+        'No verified Mandal events are published yet. Clearly labelled illustrative demo previews are shown below.',
+      empty: 'No published upcoming or recent events available yet.',
+    },
+    announcementsSection: {
+      eyebrow: 'Official Notices',
+      title: 'News & Announcements',
+      description:
+        'Important community circulars, administrative updates, and programme notices.',
+      viewAll: 'View All News',
+      demoNote:
+        'No official circulars are published yet. Clearly labelled illustrative demo articles are shown below.',
+      empty: 'No published announcements available yet.',
+    },
+    galleryHighlight: {
+      eyebrow: 'Preserving Memories',
+      title: 'Community Photo Gallery',
+      description:
+        'An authentic archive of community gatherings, celebrations, and memorable milestones.',
+      comingSoonBadge: 'Coming Soon',
+      emptyTitle: 'Community Photo Gallery Coming Soon',
+      emptyDescription:
+        'Verified photographs and event albums uploaded through the Mandal Admin Portal will appear here. No fabricated imagery is displayed.',
+      viewGallery: 'Explore Gallery',
+      publishedLabel: 'Published Albums',
+    },
     highlights: {
       eyebrow: 'Community Overview',
       title: 'Highlights',
@@ -111,7 +195,7 @@ export const en = {
       viewCommittee: 'View Current Committee',
     },
     contactSummary: {
-      eyebrow: 'Connect With Us',
+      eyebrow: 'Get Involved',
       title: 'Get in Touch With the Mandal',
       description:
         'Reach out to the Mandal office for community enquiries, programme updates, or general assistance.',

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { Footer } from '../components/layout/Footer.jsx';
@@ -10,6 +10,7 @@ import CommitteePage from '../pages/public/CommitteePage.jsx';
 import ContactPage from '../pages/public/ContactPage.jsx';
 import EventsPage from '../pages/public/EventsPage.jsx';
 import GalleryPage from '../pages/public/GalleryPage.jsx';
+import HomePage from '../pages/public/HomePage.jsx';
 import PresidentsPage from '../pages/public/PresidentsPage.jsx';
 
 function renderWithLanguage(ui, initialEntry = '/en') {
@@ -210,5 +211,164 @@ describe('Layout, Interactive Pages, and Form Validation', () => {
     expect(
       screen.getByText('Illustrative Demonstration Articles')
     ).toBeInTheDocument();
+  });
+
+  it('renders redesigned HomePage hero CTAs, quick-access localized links, explicit demo labels, and empty states', () => {
+    renderWithLanguage(<HomePage />, '/en');
+
+    const heroSection = screen.getByRole('region', {
+      name: 'Shree Umreth Khadayta Mitra Mandal',
+    });
+    expect(within(heroSection).getByRole('link', { name: /About Us/i })).toHaveAttribute(
+      'href',
+      '/en/about'
+    );
+    expect(within(heroSection).getByRole('link', { name: 'Our Presidents' })).toHaveAttribute(
+      'href',
+      '/en/presidents'
+    );
+
+    const quickAccessNav = screen.getByRole('navigation', {
+      name: 'Quick access navigation',
+    });
+    expect(within(quickAccessNav).getByRole('link', { name: /Our Community/i })).toHaveAttribute(
+      'href',
+      '/en/about'
+    );
+    expect(within(quickAccessNav).getByRole('link', { name: /Upcoming Events/i })).toHaveAttribute(
+      'href',
+      '/en/events'
+    );
+    expect(within(quickAccessNav).getByRole('link', { name: /Gallery/i })).toHaveAttribute(
+      'href',
+      '/en/gallery'
+    );
+    expect(within(quickAccessNav).getByRole('link', { name: /News & Updates/i })).toHaveAttribute(
+      'href',
+      '/en/announcements'
+    );
+    expect(within(quickAccessNav).getByRole('link', { name: /Get Involved/i })).toHaveAttribute(
+      'href',
+      '/en/contact'
+    );
+
+    expect(screen.getAllByText('Illustrative Demo').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('Presidential Archive Pending Verification')).toBeInTheDocument();
+    expect(screen.getByText('Community Photo Gallery Coming Soon')).toBeInTheDocument();
+  });
+
+  it('renders localized Gujarati Hero and Quick-Access routes on HomePage', () => {
+    renderWithLanguage(<HomePage />, '/gu');
+
+    const heroSection = screen.getByRole('region', {
+      name: 'શ્રી ઉમરેઠ ખડાયતા મિત્ર મંડળ',
+    });
+    expect(within(heroSection).getByRole('link', { name: /અમારા વિશે/ })).toHaveAttribute(
+      'href',
+      '/gu/about'
+    );
+    expect(within(heroSection).getByRole('link', { name: 'અમારા પ્રમુખો' })).toHaveAttribute(
+      'href',
+      '/gu/presidents'
+    );
+
+    const quickAccessNav = screen.getByRole('navigation', {
+      name: 'ઝડપી નેવિગેશન',
+    });
+    expect(within(quickAccessNav).getByRole('link', { name: /અમારો સમાજ/ })).toHaveAttribute(
+      'href',
+      '/gu/about'
+    );
+    expect(within(quickAccessNav).getByRole('link', { name: /આગામી કાર્યક્રમો/ })).toHaveAttribute(
+      'href',
+      '/gu/events'
+    );
+    expect(within(quickAccessNav).getByRole('link', { name: /ફોટો ગેલેરી/ })).toHaveAttribute(
+      'href',
+      '/gu/gallery'
+    );
+    expect(within(quickAccessNav).getByRole('link', { name: /સમાચાર અને અપડેટ્સ/ })).toHaveAttribute(
+      'href',
+      '/gu/announcements'
+    );
+    expect(within(quickAccessNav).getByRole('link', { name: /સહભાગી થાઓ/ })).toHaveAttribute(
+      'href',
+      '/gu/contact'
+    );
+    expect(screen.getAllByText('નમૂનારૂપ દર્શન').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('prioritizes published CMS events, announcements, leadership, and gallery records over demo/empty states on HomePage', () => {
+    const publishedEvents = [
+      {
+        _id: 'real-e1',
+        slug: 'verified-milan-2099',
+        status: 'published',
+        eventDate: '2099-03-15T10:00:00.000Z',
+        title: { en: 'Verified Annual Gathering', gu: 'પ્રમાણિત સ્નેહમિલન' },
+        summary: { en: 'Official gathering notice.', gu: 'સત્તાવાર નોંધ.' },
+      },
+      {
+        _id: 'draft-e2',
+        slug: 'hidden-draft-event',
+        status: 'draft',
+        eventDate: '2099-04-01T10:00:00.000Z',
+        title: { en: 'Hidden Draft Event', gu: 'ડ્રાફ્ટ કાર્યક્રમ' },
+      },
+    ];
+    const publishedAnnouncements = [
+      {
+        _id: 'real-a1',
+        slug: 'verified-circular',
+        status: 'published',
+        publishedAt: '2026-12-01T09:00:00.000Z',
+        title: { en: 'Official Mandal Circular', gu: 'સત્તાવાર પરિપત્ર' },
+        summary: { en: 'Published community notice.', gu: 'પ્રકાશિત જાહેરાત.' },
+      },
+    ];
+    const publishedPersons = [
+      {
+        _id: 'real-p1',
+        name: { en: 'Sample Verified Leader', gu: 'નમૂનારૂપ નેતા' },
+        biography: { en: 'Sample bio.', gu: 'નમૂનારૂપ પરિચય.' },
+      },
+    ];
+    const publishedTenures = [
+      { _id: 'real-t1', personId: 'real-p1', fromYear: 2024, toYear: null, status: 'published' },
+    ];
+    const publishedAlbums = [
+      { _id: 'real-alb1', status: 'published', title: { en: 'Official Album', gu: 'સત્તાવાર આલ્બમ' } },
+    ];
+    const publishedImages = [
+      {
+        _id: 'real-img1',
+        albumId: 'real-alb1',
+        url: '/official-sample-photo.jpg',
+        caption: { en: 'Verified Event Photo', gu: 'પ્રમાણિત તસવીર' },
+      },
+    ];
+
+    renderWithLanguage(
+      <HomePage
+        events={publishedEvents}
+        announcements={publishedAnnouncements}
+        persons={publishedPersons}
+        tenures={publishedTenures}
+        albums={publishedAlbums}
+        images={publishedImages}
+      />,
+      '/en'
+    );
+
+    expect(screen.getByText('Verified Annual Gathering')).toBeInTheDocument();
+    expect(screen.queryByText('Hidden Draft Event')).not.toBeInTheDocument();
+    expect(screen.getByText('Official Mandal Circular')).toBeInTheDocument();
+    expect(screen.getByText('Sample Verified Leader')).toBeInTheDocument();
+    expect(screen.getByAltText('Verified Event Photo')).toBeInTheDocument();
+
+    expect(screen.queryByText('Illustrative Demo')).not.toBeInTheDocument();
+    expect(screen.queryByText('Annual Community Gathering (Illustrative Demo)')).not.toBeInTheDocument();
+    expect(screen.queryByText('Community Photo Gallery Coming Soon')).not.toBeInTheDocument();
+    expect(screen.queryByText('Presidential Archive Pending Verification')).not.toBeInTheDocument();
   });
 });

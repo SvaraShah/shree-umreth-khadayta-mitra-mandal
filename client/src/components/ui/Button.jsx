@@ -10,6 +10,10 @@ const VARIANT_CLASSES = {
     'border-bronze bg-transparent text-charcoal hover:bg-sandstone/50',
   ivory:
     'border-ivory bg-ivory text-charcoal hover:border-sandstone hover:bg-sandstone',
+  ivoryOutline:
+    'border-bronze/50 bg-ivory-surface text-charcoal hover:border-burgundy hover:text-burgundy focus-visible:outline-burgundy',
+  burgundy:
+    'border-burgundy bg-burgundy text-ivory hover:border-burgundy-dark hover:bg-burgundy-dark focus-visible:outline-burgundy',
   glassDark:
     'border-ivory/35 bg-charcoal/60 text-ivory backdrop-blur-md hover:border-bronze hover:bg-bronze/80',
 };

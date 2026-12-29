@@ -1,19 +1,43 @@
 import { HomeHero } from '../../components/home/HomeHero.jsx';
+import { HomeQuickAccessStrip } from '../../components/home/HomeQuickAccessStrip.jsx';
 import {
-  HomeContactSummarySection,
-  HomeHighlightsSection,
+  HomeCommunityIntroSection,
   HomeLeadershipSection,
-  HomeWelcomeSection,
+  HomeValuesSection,
 } from '../../components/home/HomeSections.jsx';
+import {
+  HomeAnnouncementsPreviewSection,
+  HomeEngagementCtaSection,
+  HomeEventsPreviewSection,
+  HomeGalleryHighlightSection,
+} from '../../components/home/HomeShowcaseSections.jsx';
 
-export default function HomePage() {
+export default function HomePage({
+  persons,
+  tenures,
+  memberships,
+  term,
+  events,
+  announcements,
+  albums,
+  images,
+}) {
   return (
     <>
       <HomeHero />
-      <HomeWelcomeSection />
-      <HomeHighlightsSection />
-      <HomeLeadershipSection />
-      <HomeContactSummarySection />
+      <HomeQuickAccessStrip />
+      <HomeCommunityIntroSection />
+      <HomeValuesSection />
+      <HomeLeadershipSection
+        persons={persons}
+        tenures={tenures}
+        memberships={memberships}
+        term={term}
+      />
+      <HomeEventsPreviewSection events={events} />
+      <HomeAnnouncementsPreviewSection announcements={announcements} />
+      <HomeGalleryHighlightSection albums={albums} images={images} />
+      <HomeEngagementCtaSection />
     </>
   );
 }
