@@ -31,6 +31,9 @@ const AdminResetPasswordPage = lazy(() =>
   import('../pages/admin/AdminResetPasswordPage.jsx')
 );
 const AdminAccountPage = lazy(() => import('../pages/admin/AdminAccountPage.jsx'));
+const AdminDashboardPage = lazy(() =>
+  import('../pages/admin/AdminDashboardPage.jsx')
+);
 const AdminModulePlaceholderPage = lazy(() =>
   import('../pages/admin/AdminModulePlaceholderPage.jsx')
 );
@@ -117,7 +120,7 @@ export default function AppRoutes() {
                   <PermissionRoute
                     requiredPermissions={[ADMIN_PERMISSIONS.DASHBOARD_VIEW]}
                   >
-                    <AdminModulePlaceholderPage moduleKey="dashboard" />
+                    <AdminDashboardPage />
                   </PermissionRoute>
                 }
               />

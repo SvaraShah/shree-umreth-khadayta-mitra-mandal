@@ -119,6 +119,29 @@ describe('Phase 3B.2 Admin Authentication UI & Race Remediation Flows', () => {
         };
       }
 
+      if (config.url === '/dashboard/summary') {
+        return {
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          data: {
+            success: true,
+            data: { role: 'super_admin', metrics: {}, unavailableModules: [] },
+          },
+        };
+      }
+
+      if (config.url === '/enquiries') {
+        return {
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          data: { success: true, data: { enquiries: [] } },
+        };
+      }
+
       throw new Error(`Unexpected API call: ${config.url}`);
     };
 
@@ -305,6 +328,27 @@ describe('Phase 3B.2 Admin Authentication UI & Race Remediation Flows', () => {
           headers: {},
           config,
           data: { success: true, data: { admin: MOCK_ADMIN } },
+        };
+      }
+      if (config.url === '/dashboard/summary') {
+        return {
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          data: {
+            success: true,
+            data: { role: 'super_admin', metrics: {}, unavailableModules: [] },
+          },
+        };
+      }
+      if (config.url === '/enquiries') {
+        return {
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          data: { success: true, data: { enquiries: [] } },
         };
       }
       throw new Error(`Unexpected call: ${config.url}`);
@@ -1050,6 +1094,27 @@ describe('Phase 3B.2 Admin Authentication UI & Race Remediation Flows', () => {
           headers: {},
           config,
           data: { success: true, data: { admin: MOCK_ADMIN } },
+        };
+      }
+      if (config.url === '/dashboard/summary') {
+        return {
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          data: {
+            success: true,
+            data: { role: 'super_admin', metrics: {}, unavailableModules: [] },
+          },
+        };
+      }
+      if (config.url === '/enquiries') {
+        return {
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          data: { success: true, data: { enquiries: [] } },
         };
       }
       throw new Error(`Unexpected call: ${config.url}`);

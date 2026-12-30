@@ -140,6 +140,33 @@ function configureAuthenticatedMock(adminProfile) {
       };
     }
 
+    if (config.url === '/dashboard/summary') {
+      return {
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+        data: {
+          success: true,
+          data: {
+            role: adminProfile.role?.name || '',
+            metrics: {},
+            unavailableModules: [],
+          },
+        },
+      };
+    }
+
+    if (config.url === '/enquiries') {
+      return {
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+        data: { success: true, data: { enquiries: [] } },
+      };
+    }
+
     throw new Error(`Unexpected API request in layout test: ${config.url}`);
   };
 }

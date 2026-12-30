@@ -70,3 +70,18 @@ export async function submitEnquiry(values) {
   const response = await apiClient.post('/enquiries', payload);
   return response.data;
 }
+
+/**
+ * Admin Enquiry listing service connected to GET /api/enquiries (requires enquiries:read).
+ */
+export async function fetchAdminEnquiries(
+  { page = 1, limit = 5, sortBy = 'createdAt', sortOrder = 'desc' } = {},
+  { signal } = {}
+) {
+  const response = await apiClient.get('/enquiries', {
+    params: { page, limit, sortBy, sortOrder },
+    _allowAuthRefresh: true,
+    signal,
+  });
+  return response.data;
+}

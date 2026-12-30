@@ -641,5 +641,165 @@ export const en = {
           'Searchable, filterable administrative audit records with sanitized metadata inspection will be enabled in Milestone 3B.9.',
       },
     },
+    dashboard: {
+      eyebrow: 'Overview & Live Summary',
+      title: 'Administrator Dashboard',
+      welcomePrefix: 'Welcome back,',
+      fallbackName: 'Administrator',
+      lastLoginLabel: 'Last Sign In',
+      lastLoginNever: 'First session or not recorded',
+      refreshLabel: 'Refresh Data',
+      refreshingLabel: 'Refreshing...',
+      loadingTitle: 'Loading Dashboard Summary',
+      loadingMessage:
+        'Fetching live metrics authorized for your administrator role...',
+      errorTitle: 'Unable to Load Dashboard',
+      errorFallback:
+        'Could not load dashboard metrics from the server right now.',
+      retryLabel: 'Retry',
+      metricsHeading: 'Authorized Portal Metrics',
+      metricsCards: {
+        pages: {
+          title: 'CMS Pages',
+          totalLabel: 'Active Pages',
+          published: 'Published',
+          draft: 'Draft',
+          unpublished: 'Unpublished',
+          archived: 'Archived',
+        },
+        enquiries: {
+          title: 'Contact Enquiries',
+          totalLabel: 'Total Enquiries',
+          pending: 'Pending Review',
+          unassigned: 'Unassigned Open',
+        },
+        admins: {
+          title: 'Administrators & Roles',
+          totalLabel: 'Total Accounts',
+          active: 'Active',
+          inactive: 'Inactive',
+          pendingOnboarding: 'Pending Setup',
+          roleDistributionLabel: 'Accounts by Role',
+          rolesCountLabel: 'Configured System Roles',
+        },
+        settings: {
+          title: 'Website Settings',
+          initialized: 'Initialized',
+          notInitialized: 'Not Initialized',
+          versionLabel: 'Record Version',
+          lastUpdatedLabel: 'Last Updated',
+          neverUpdated: 'Not updated yet',
+        },
+        activityLogs: {
+          title: 'Audit Trail',
+          totalLabel: 'Total Logged Events',
+          retentionNote: 'Retained indefinitely',
+        },
+      },
+      roleNames: {
+        super_admin: 'Super Admin',
+        content_admin: 'Content Admin',
+        events_gallery_admin: 'Events & Gallery Admin',
+      },
+      enquirySummary: {
+        heading: 'Enquiry Status Distribution',
+        subtitle:
+          'Live workflow breakdown across all submitted community enquiries.',
+        totalRecorded: 'Total Recorded',
+        emptyTitle: 'No Enquiries Recorded Yet',
+        emptyMessage:
+          'Visitor enquiries submitted from the Contact page will appear here once recorded.',
+        ofTotalLabel: 'of total',
+        unassignedBadge: 'Unassigned Open',
+        statuses: {
+          new: 'New',
+          in_review: 'In Review',
+          resolved: 'Resolved',
+          archived: 'Archived',
+        },
+      },
+      recentEnquiries: {
+        heading: 'Recent Enquiries',
+        subtitle: 'Latest five visitor submissions requiring attention.',
+        viewAllLabel: 'View All Enquiries',
+        emptyTitle: 'No Recent Enquiries',
+        emptyMessage:
+          'There are currently no contact enquiries waiting in the queue.',
+        errorTitle: 'Recent Enquiries Unavailable',
+        errorMessage:
+          'Unable to load recent enquiry items right now. Dashboard summary metrics remain unaffected.',
+        submittedByLabel: 'From',
+        submittedOnLabel: 'Submitted',
+      },
+      recentActivity: {
+        heading: 'Recent Administrative Activity',
+        subtitle:
+          'Latest five sanitized audit actions recorded across the portal.',
+        viewAllLabel: 'View Activity Logs',
+        emptyTitle: 'No Recorded Activity Yet',
+        emptyMessage:
+          'Administrative actions will appear here automatically as portal updates occur.',
+        systemActorLabel: 'System Process',
+        resourceLabel: 'Resource',
+      },
+      quickActions: {
+        heading: 'Quick Actions',
+        subtitle: 'Direct links to modules permitted for your account.',
+        items: {
+          pages: {
+            label: 'Manage Pages',
+            desc: 'Review published, draft, and About Us pages',
+          },
+          pagesNew: {
+            label: 'Create Draft Page',
+            desc: 'Author a new bilingual draft page',
+          },
+          enquiries: {
+            label: 'Review Enquiries',
+            desc: 'Inspect and update visitor submissions',
+          },
+          settings: {
+            label: 'Website Settings',
+            desc: 'Manage Mandal details and verified contacts',
+          },
+          admins: {
+            label: 'Admin Management',
+            desc: 'Manage accounts, onboarding, and role access',
+          },
+          activityLogs: {
+            label: 'Activity Logs',
+            desc: 'Inspect portal security and audit history',
+          },
+          account: {
+            label: 'My Account',
+            desc: 'Inspect profile and update your password',
+          },
+          publicWebsite: {
+            label: 'Public Website',
+            desc: 'Open the bilingual community website',
+          },
+        },
+      },
+      upcomingModules: {
+        heading: 'Upcoming Portal Modules',
+        subtitle:
+          'Planned modules outside the current Phase 3 administrative scope.',
+        scopedRoleNotice:
+          'Your current Events & Gallery Admin role is authenticated for this scoped overview. No fabricated event or gallery counts are shown while those backend modules are pending implementation.',
+        emptyMessage: 'All authorized modules for this role are active.',
+        modules: {
+          presidents: 'Our Presidents',
+          committee: 'Current Committee',
+          gallery: 'Photo Gallery',
+          events: 'Events',
+          announcements: 'Announcements',
+        },
+        phases: {
+          phase4: 'Planned in Phase 4',
+          phase5: 'Planned in Phase 5',
+          phase6: 'Planned in Phase 6',
+        },
+      },
+    },
   },
 };
