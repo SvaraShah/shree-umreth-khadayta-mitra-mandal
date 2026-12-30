@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AdminAuthShell } from '../../components/admin/AdminAuthShell.jsx';
 import { PasswordField } from '../../components/admin/PasswordField.jsx';
 import { PasswordRequirementsList } from '../../components/admin/PasswordRequirementsList.jsx';
 import { Badge } from '../../components/ui/Badge.jsx';
@@ -28,12 +27,11 @@ function formatLoginTimestamp(rawValue, language) {
 
 export default function AdminAccountPage() {
   const { language, isGujarati, t, resolveField } = useLanguage();
-  const { admin, permissions, logout, updateAdminState, clearSession } = useAuth();
+  const { admin, permissions, updateAdminState, clearSession } = useAuth();
   const navigate = useNavigate();
 
   const [isRefreshingProfile, setIsRefreshingProfile] = useState(true);
   const [profileWarning, setProfileWarning] = useState(null);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const [values, setValues] = useState({
     currentPassword: '',
@@ -69,21 +67,6 @@ export default function AdminAccountPage() {
       active = false;
     };
   }, [t, updateAdminState]);
-
-  const handleLogout = async () => {
-    if (isLoggingOut) return;
-    setIsLoggingOut(true);
-
-    const outcome = await logout();
-    navigate('/admin/login', {
-      replace: true,
-      state: {
-        noticeType: outcome.serverRevoked
-          ? 'loggedOut'
-          : 'logoutNetworkWarning',
-      },
-    });
-  };
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -155,24 +138,8 @@ export default function AdminAccountPage() {
   const formattedLastLogin = formatLoginTimestamp(admin?.lastLoginAt, language);
 
   return (
-    <AdminAuthShell
-      maxWidth="default"
-      headerActions={
-        <Button
-          variant="ivoryOutline"
-          size="sm"
-          disabled={isLoggingOut}
-          onClick={handleLogout}
-          className={cn('rounded-sm', isGujarati && 'font-gujarati-body')}
-        >
-          {isLoggingOut
-            ? t('adminAuth.account.signingOutLabel')
-            : t('adminAuth.account.signOutLabel')}
-        </Button>
-      }
-    >
-      <div className="space-y-8">
-        <div className="border-b border-bronze/25 pb-5">
+    <div className="space-y-8">
+      <div className="border-b border-bronze/25 pb-5">
           <p
             className={cn(
               'text-xs font-medium text-bronze',
@@ -443,7 +410,6 @@ export default function AdminAccountPage() {
             </form>
           </Card>
         </div>
-      </div>
-    </AdminAuthShell>
+    </div>
   );
 }

@@ -149,11 +149,20 @@ describe('Phase 3B.2 Admin Authentication UI & Race Remediation Flows', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
+        name: 'Administrator Dashboard',
+      })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('link', { name: 'My Account' })[0]);
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
         name: 'My Account & Security',
       })
     ).toBeInTheDocument();
 
-    expect(screen.getByText('Khadayta Super Admin')).toBeInTheDocument();
+    expect(screen.getAllByText('Khadayta Super Admin').length).toBeGreaterThan(0);
     expect(screen.getByText('superadmin@mandal.org')).toBeInTheDocument();
 
     expect(JSON.stringify(window.localStorage)).not.toContain(
@@ -332,10 +341,10 @@ describe('Phase 3B.2 Admin Authentication UI & Race Remediation Flows', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'My Account & Security',
+        name: 'Administrator Dashboard',
       })
     ).toBeInTheDocument();
-    expect(loginRedirectLoc).toBe('/admin/account');
+    expect(loginRedirectLoc).toBe('/admin/dashboard');
     expect(refreshCount).toBe(2);
   });
 
@@ -1006,10 +1015,10 @@ describe('Phase 3B.2 Admin Authentication UI & Race Remediation Flows', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'My Account & Security',
+        name: 'Administrator Dashboard',
       })
     ).toBeInTheDocument();
-    expect(finalLocation).toBe('/admin/account');
+    expect(finalLocation).toBe('/admin/dashboard');
   });
 
   it('prevents duplicate login submissions while request is in flight', async () => {
@@ -1074,7 +1083,7 @@ describe('Phase 3B.2 Admin Authentication UI & Race Remediation Flows', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'My Account & Security',
+        name: 'Administrator Dashboard',
       })
     ).toBeInTheDocument();
     expect(loginCalls).toBe(1);
@@ -1302,16 +1311,16 @@ describe('Phase 3B.2 Admin Authentication UI & Race Remediation Flows', () => {
       '/admin/pages?status=draft'
     );
     expect(sanitizeAdminRedirectPath('https://evil.example/phish')).toBe(
-      '/admin/account'
+      '/admin/dashboard'
     );
-    expect(sanitizeAdminRedirectPath('//evil.example')).toBe('/admin/account');
-    expect(sanitizeAdminRedirectPath('/en/about')).toBe('/admin/account');
-    expect(sanitizeAdminRedirectPath('/admin/login')).toBe('/admin/account');
+    expect(sanitizeAdminRedirectPath('//evil.example')).toBe('/admin/dashboard');
+    expect(sanitizeAdminRedirectPath('/en/about')).toBe('/admin/dashboard');
+    expect(sanitizeAdminRedirectPath('/admin/login')).toBe('/admin/dashboard');
     expect(sanitizeAdminRedirectPath('/admin/reset-password')).toBe(
-      '/admin/account'
+      '/admin/dashboard'
     );
     expect(sanitizeAdminRedirectPath('javascript:alert(1)')).toBe(
-      '/admin/account'
+      '/admin/dashboard'
     );
   });
 });

@@ -530,4 +530,116 @@ export const en = {
       validationSummary: 'Please fix the highlighted fields before continuing.',
     },
   },
+  adminPortal: {
+    skipToContent: 'Skip to main admin content',
+    sidebarLabel: 'Administrator navigation',
+    mobileDrawerLabel: 'Administrator mobile navigation',
+    breadcrumbsLabel: 'Breadcrumb',
+    openMenu: 'Open navigation menu',
+    closeMenu: 'Close navigation menu',
+    publicWebsiteLink: 'Public Website',
+    myAccountLink: 'My Account',
+    signOutLabel: 'Sign Out',
+    signingOutLabel: 'Signing Out...',
+    verifyingAccess: 'Verifying portal session and permissions...',
+    nav: {
+      dashboard: 'Dashboard',
+      pages: 'Pages',
+      enquiries: 'Enquiries',
+      settings: 'Settings',
+      admins: 'Admin Management',
+      activityLogs: 'Activity Logs',
+      account: 'My Account',
+    },
+    breadcrumbs: {
+      adminRoot: 'Admin Portal',
+      newPage: 'New Page',
+      pageDetail: 'Page Record',
+      enquiryDetail: 'Enquiry Record',
+      unknown: 'Unknown Section',
+    },
+    forbidden: {
+      eyebrow: '403 — Access Restricted',
+      title: 'Insufficient Permissions',
+      message:
+        'Your administrator role does not include permission to view or manage this section.',
+      returnDashboard: 'Return to Dashboard',
+      goAccount: 'View My Account',
+    },
+    notFound: {
+      eyebrow: '404 — Admin Route Not Found',
+      title: 'Admin Section Not Found',
+      message:
+        'The requested Admin Portal route does not exist or may have moved.',
+      returnDashboard: 'Return to Dashboard',
+    },
+    errorBoundary: {
+      title: 'Unable to Display This Section',
+      message:
+        'An unexpected display issue occurred inside the Admin Portal. You can reload this view safely.',
+      retryLabel: 'Try Again',
+      returnDashboard: 'Return to Dashboard',
+    },
+    placeholders: {
+      badge: 'Milestone Pending',
+      readOnlyNotice:
+        'Read-only access active: your permissions allow viewing this section, while creating, editing, publishing, archiving, or deleting requires pages:manage.',
+      manageReadyNotice:
+        'Write permissions verified: creation, editing, lifecycle transitions, and deletion controls will unlock in the upcoming module milestone.',
+      dashboard: {
+        eyebrow: 'Phase 3B.4 Module Shell',
+        title: 'Administrator Dashboard',
+        description:
+          'Permission-scoped community portal analytics, pending workflow counts, and recent audit activity will appear here in Milestone 3B.4.',
+      },
+      pages: {
+        eyebrow: 'Phase 3B.5 Module Shell',
+        title: 'CMS Pages Management',
+        description:
+          'Bilingual page listing, lifecycle management (draft, published, unpublished, archived), and system About page protection will be enabled in Milestone 3B.5.',
+      },
+      pagesNew: {
+        eyebrow: 'Phase 3B.5 Module Shell',
+        title: 'Create Draft Page',
+        description:
+          'Draft page creation with strict slug and bilingual content validation will be implemented in Milestone 3B.5 (requires pages:manage).',
+      },
+      pagesDetail: {
+        eyebrow: 'Phase 3B.5 Module Shell',
+        title: 'Page Editor & Preview',
+        description:
+          'Bilingual page inspection, editing, preview, lifecycle transitions, and soft deletion controls will be implemented in Milestone 3B.5.',
+      },
+      settings: {
+        eyebrow: 'Phase 3B.6 Module Shell',
+        title: 'Website Settings Management',
+        description:
+          'Bilingual Mandal identity, verified contact details, social links, and media metadata settings will be enabled in Milestone 3B.6.',
+      },
+      enquiries: {
+        eyebrow: 'Phase 3B.7 Module Shell',
+        title: 'Contact Enquiries',
+        description:
+          'Filterable public contact enquiries, status workflows, and authorized handler assignments will be enabled in Milestone 3B.7.',
+      },
+      enquiriesDetail: {
+        eyebrow: 'Phase 3B.7 Module Shell',
+        title: 'Enquiry Review Detail',
+        description:
+          'Individual visitor enquiry inspection, admin notes, status updates, and Super Admin handler assignment will be enabled in Milestone 3B.7.',
+      },
+      admins: {
+        eyebrow: 'Phase 3B.8 Module Shell',
+        title: 'Administrator Management & Roles',
+        description:
+          'Administrator accounts, onboarding invitations, password reset initiation, role assignments, and system role reference will be enabled in Milestone 3B.8.',
+      },
+      activityLogs: {
+        eyebrow: 'Phase 3B.9 Module Shell',
+        title: 'Audit & Activity Logs',
+        description:
+          'Searchable, filterable administrative audit records with sanitized metadata inspection will be enabled in Milestone 3B.9.',
+      },
+    },
+  },
 };

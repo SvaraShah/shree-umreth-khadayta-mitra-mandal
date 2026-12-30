@@ -1,13 +1,16 @@
-import { lazy, Suspense, useEffect } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { Container } from '../components/ui/Container.jsx';
 import { Section } from '../components/ui/Section.jsx';
 import { StatusState } from '../components/ui/StatusState.jsx';
-import { AUTH_STATUS, AuthProvider, useAuth } from '../context/AuthContext.jsx';
+import { ADMIN_PERMISSIONS } from '../constants/rbac.js';
+import { AuthProvider } from '../context/AuthContext.jsx';
 import { LanguageProvider, useLanguage } from '../context/LanguageContext.jsx';
+import { AdminLayout } from '../layouts/AdminLayout.jsx';
 import { PublicLayout } from '../layouts/PublicLayout.jsx';
 import HomePage from '../pages/public/HomePage.jsx';
 import { DEFAULT_LANGUAGE, getStoredLanguage } from '../utils/localization.js';
+import { PermissionRoute, ProtectedRoute } from './ProtectedRoute.jsx';
 
 const AboutPage = lazy(() => import('../pages/public/AboutPage.jsx'));
 const PresidentsPage = lazy(() => import('../pages/public/PresidentsPage.jsx'));
@@ -28,6 +31,12 @@ const AdminResetPasswordPage = lazy(() =>
   import('../pages/admin/AdminResetPasswordPage.jsx')
 );
 const AdminAccountPage = lazy(() => import('../pages/admin/AdminAccountPage.jsx'));
+const AdminModulePlaceholderPage = lazy(() =>
+  import('../pages/admin/AdminModulePlaceholderPage.jsx')
+);
+const AdminNotFoundPage = lazy(() =>
+  import('../pages/admin/AdminNotFoundPage.jsx')
+);
 
 const PUBLIC_CHILD_ROUTES = [
   { key: 'home', index: true, element: <HomePage /> },
@@ -67,46 +76,6 @@ function RouteFallback() {
   );
 }
 
-/**
- * Minimal temporary Milestone 3B.2 auth gate for /admin/account verification.
- * Full AdminLayout and role-based ProtectedRoute guards belong to Milestone 3B.3.
- */
-function TemporaryAdminAuthGate({ children }) {
-  const { status, ensureSessionInitialized } = useAuth();
-  const { language, t } = useLanguage();
-  const location = useLocation();
-
-  useEffect(() => {
-    ensureSessionInitialized();
-  }, [ensureSessionInitialized]);
-
-  if (status === AUTH_STATUS.INITIALIZING) {
-    return (
-      <Section variant="ivory" spacing="lg">
-        <Container size="narrow">
-          <StatusState
-            variant="loading"
-            title={t('adminAuth.initializingSession')}
-            lang={language}
-          />
-        </Container>
-      </Section>
-    );
-  }
-
-  if (status !== AUTH_STATUS.AUTHENTICATED) {
-    return (
-      <Navigate
-        to="/admin/login"
-        replace
-        state={{ from: `${location.pathname}${location.search}` }}
-      />
-    );
-  }
-
-  return children;
-}
-
 export default function AppRoutes() {
   return (
     <LanguageProvider>
@@ -124,23 +93,118 @@ export default function AppRoutes() {
                 <Route key={`gu-${key}`} {...routeProps} />
               ))}
             </Route>
-            <Route
-              path="/admin"
-              element={<Navigate to="/admin/account" replace />}
-            />
+
             <Route path="/admin/login" element={<AdminLoginPage />} />
             <Route
               path="/admin/reset-password"
               element={<AdminResetPasswordPage />}
             />
             <Route
-              path="/admin/account"
+              path="/admin"
               element={
-                <TemporaryAdminAuthGate>
-                  <AdminAccountPage />
-                </TemporaryAdminAuthGate>
+                <ProtectedRoute>
+                  <AdminLayout />
+                </ProtectedRoute>
               }
-            />
+            >
+              <Route
+                index
+                element={<Navigate to="/admin/dashboard" replace />}
+              />
+              <Route
+                path="dashboard"
+                element={
+                  <PermissionRoute
+                    requiredPermissions={[ADMIN_PERMISSIONS.DASHBOARD_VIEW]}
+                  >
+                    <AdminModulePlaceholderPage moduleKey="dashboard" />
+                  </PermissionRoute>
+                }
+              />
+              <Route
+                path="pages"
+                element={
+                  <PermissionRoute
+                    requiredPermissions={[ADMIN_PERMISSIONS.PAGES_READ]}
+                  >
+                    <AdminModulePlaceholderPage moduleKey="pages" />
+                  </PermissionRoute>
+                }
+              />
+              <Route
+                path="pages/new"
+                element={
+                  <PermissionRoute
+                    requiredPermissions={[ADMIN_PERMISSIONS.PAGES_MANAGE]}
+                  >
+                    <AdminModulePlaceholderPage moduleKey="pagesNew" />
+                  </PermissionRoute>
+                }
+              />
+              <Route
+                path="pages/:id"
+                element={
+                  <PermissionRoute
+                    requiredPermissions={[ADMIN_PERMISSIONS.PAGES_READ]}
+                  >
+                    <AdminModulePlaceholderPage moduleKey="pagesDetail" />
+                  </PermissionRoute>
+                }
+              />
+              <Route
+                path="enquiries"
+                element={
+                  <PermissionRoute
+                    requiredPermissions={[ADMIN_PERMISSIONS.ENQUIRIES_READ]}
+                  >
+                    <AdminModulePlaceholderPage moduleKey="enquiries" />
+                  </PermissionRoute>
+                }
+              />
+              <Route
+                path="enquiries/:id"
+                element={
+                  <PermissionRoute
+                    requiredPermissions={[ADMIN_PERMISSIONS.ENQUIRIES_READ]}
+                  >
+                    <AdminModulePlaceholderPage moduleKey="enquiriesDetail" />
+                  </PermissionRoute>
+                }
+              />
+              <Route
+                path="settings"
+                element={
+                  <PermissionRoute
+                    requiredPermissions={[ADMIN_PERMISSIONS.SETTINGS_READ]}
+                  >
+                    <AdminModulePlaceholderPage moduleKey="settings" />
+                  </PermissionRoute>
+                }
+              />
+              <Route
+                path="admins"
+                element={
+                  <PermissionRoute
+                    requiredPermissions={[ADMIN_PERMISSIONS.ADMINS_MANAGE]}
+                  >
+                    <AdminModulePlaceholderPage moduleKey="admins" />
+                  </PermissionRoute>
+                }
+              />
+              <Route
+                path="activity-logs"
+                element={
+                  <PermissionRoute
+                    requiredPermissions={[ADMIN_PERMISSIONS.ACTIVITY_READ]}
+                  >
+                    <AdminModulePlaceholderPage moduleKey="activityLogs" />
+                  </PermissionRoute>
+                }
+              />
+              <Route path="account" element={<AdminAccountPage />} />
+              <Route path="*" element={<AdminNotFoundPage />} />
+            </Route>
+
             <Route path="/system-status" element={<FoundationStatusPage />} />
             <Route path="*" element={<PublicLayout />}>
               <Route path="*" element={<NotFoundPage />} />

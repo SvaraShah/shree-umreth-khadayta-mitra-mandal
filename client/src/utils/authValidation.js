@@ -7,7 +7,7 @@ export const RESET_TOKEN_MAX_LENGTH = 512;
 export const PASSWORD_POLICY_REGEX =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{10,128}$/;
 
-export const DEFAULT_ADMIN_AUTH_REDIRECT = '/admin/account';
+export const DEFAULT_ADMIN_AUTH_REDIRECT = '/admin/dashboard';
 
 export function validateEmailField(email, t) {
   const trimmed = String(email || '').trim().toLowerCase();
