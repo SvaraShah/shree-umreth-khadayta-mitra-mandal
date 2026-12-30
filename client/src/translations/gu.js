@@ -406,4 +406,126 @@ export const gu = {
       'તમે શોધી રહેલું પૃષ્ઠ ઉપલબ્ધ નથી અથવા બદલાઈ ગયું છે. કૃપા કરીને મુખપૃષ્ઠ પર પાછા જાઓ.',
     returnHome: 'મુખપૃષ્ઠ પર જાઓ',
   },
+  adminAuth: {
+    portalLabel: 'મંડળ વહીવટી પોર્ટલ',
+    backToWebsite: 'જાહેર વેબસાઇટ પર પાછા જાઓ',
+    showPassword: 'પાસવર્ડ બતાવો',
+    hidePassword: 'પાસવર્ડ છુપાવો',
+    initializingSession: 'વહીવટી સત્રની ચકાસણી થઈ રહી છે...',
+    sessionNoticeTitle: 'સત્ર સૂચના',
+    login: {
+      eyebrow: 'માત્ર અધિકૃત પ્રવેશ',
+      title: 'વહીવટકર્તા સાઇન ઇન',
+      subtitle:
+        'પોર્ટલની માહિતીનું સંચાલન કરવા તમારા અધિકૃત મંડળ એડમિન વિગતો સાથે સાઇન ઇન કરો.',
+      emailLabel: 'ઈમેલ સરનામું',
+      emailPlaceholder: 'admin@mandal.org',
+      passwordLabel: 'પાસવર્ડ',
+      passwordPlaceholder: 'તમારો પાસવર્ડ દાખલ કરો',
+      submitLabel: 'સાઇન ઇન કરો',
+      submittingLabel: 'સાઇન ઇન થઈ રહ્યું છે...',
+      forgotPasswordTitle: 'પાસવર્ડ સહાયતા જોઈએ છે?',
+      forgotPasswordHelp:
+        'પાસવર્ડ રીસેટની વિનંતી કરવા માટે કૃપા કરીને તમારા સુપર એડમિનનો સંપર્ક કરો.',
+      loggedOutNotice: 'તમે એડમિન પોર્ટલમાંથી સફળતાપૂર્વક સાઇન આઉટ થયા છો.',
+      logoutNetworkWarning:
+        'તમારું સ્થાનિક બ્રાઉઝર સત્ર સમાપ્ત કરવામાં આવ્યું છે, પરંતુ સર્વર રદ્દીકરણની પુષ્ટિ થઈ શકી નથી.',
+      passwordChangedNotice:
+        'તમારો પાસવર્ડ સફળતાપૂર્વક બદલાઈ ગયો છે. સુરક્ષા માટે કૃપા કરીને નવા પાસવર્ડ સાથે ફરી સાઇન ઇન કરો.',
+      sessionExpiredNotice:
+        'તમારું સત્ર સમાપ્ત થઈ ગયું છે. આગળ વધવા કૃપા કરીને ફરી સાઇન ઇન કરો.',
+    },
+    reset: {
+      resetEyebrow: 'ખાતાની પુનઃપ્રાપ્તિ',
+      resetTitle: 'વહીવટકર્તા પાસવર્ડ રીસેટ કરો',
+      resetSubtitle:
+        'તમારી વન-ટાઇમ સુરક્ષિત લિંક દ્વારા મજબૂત નવો પાસવર્ડ સેટ કરો.',
+      setupEyebrow: 'વહીવટકર્તા ઓનબોર્ડિંગ',
+      setupTitle: 'ખાતાનો પાસવર્ડ સેટઅપ પૂર્ણ કરો',
+      setupSubtitle:
+        'તમારું મંડળ એડમિન પોર્ટલ ખાતું સક્રિય કરવા તમારો વ્યક્તિગત પાસવર્ડ બનાવો.',
+      newPasswordLabel: 'નવો પાસવર્ડ',
+      newPasswordPlaceholder: 'મજબૂત પાસવર્ડ દાખલ કરો',
+      confirmPasswordLabel: 'નવો પાસવર્ડ ફરી દાખલ કરો',
+      confirmPasswordPlaceholder: 'તમારો નવો પાસવર્ડ ફરીથી લખો',
+      submitResetLabel: 'પાસવર્ડ રીસેટ કરો',
+      submittingResetLabel: 'પાસવર્ડ રીસેટ થઈ રહ્યો છે...',
+      submitSetupLabel: 'પાસવર્ડ સેટઅપ પૂર્ણ કરો',
+      submittingSetupLabel: 'સેટઅપ પૂર્ણ થઈ રહ્યું છે...',
+      missingTokenTitle: 'અમાન્ય અથવા અધૂરી લિંક',
+      missingTokenMessage:
+        'આ લિંકમાં માન્ય વન-ટાઇમ સુરક્ષા ટોકન મળ્યું નથી. કૃપા કરીને ઈમેલ તપાસો અથવા સુપર એડમિન પાસેથી નવી લિંક મેળવો.',
+      resetSuccessTitle: 'પાસવર્ડ રીસેટ પૂર્ણ થયો',
+      resetSuccessMessage:
+        'તમારો પાસવર્ડ રીસેટ થઈ ગયો છે અને અગાઉના સત્રો બંધ કરવામાં આવ્યા છે. હવે તમે નવા પાસવર્ડથી સાઇન ઇન કરી શકો છો.',
+      setupSuccessTitle: 'ઓનબોર્ડિંગ સેટઅપ પૂર્ણ થયું',
+      setupSuccessMessage:
+        'તમારો એડમિન પાસવર્ડ સેટ થઈ ગયો છે અને ખાતું સક્રિય છે. આગળ વધવા સાઇન ઇન કરો.',
+      goToLogin: 'સાઇન ઇન પર જાઓ',
+    },
+    account: {
+      eyebrow: 'વહીવટકર્તા ખાતું',
+      title: 'મારું ખાતું અને સુરક્ષા',
+      subtitle:
+        'તમારી પ્રમાણિત એડમિન પ્રોફાઇલ વિગતો જુઓ અને પોર્ટલ પાસવર્ડ બદલો.',
+      profileTitle: 'વહીવટકર્તા પ્રોફાઇલ',
+      refreshingProfile: 'પ્રમાણિત પ્રોફાઇલ અપડેટ થઈ રહી છે...',
+      profileRefreshError:
+        'વર્તમાન સત્રની વિગતો દર્શાવવામાં આવી છે; હાલમાં સર્વર પરથી પ્રોફાઇલ તાજી થઈ શકી નથી.',
+      fullNameLabel: 'પૂરું નામ',
+      emailLabel: 'ઈમેલ સરનામું',
+      roleLabel: 'સોંપાયેલ ભૂમિકા',
+      onboardingLabel: 'ખાતાની સ્થિતિ',
+      onboardingCompleted: 'સક્રિય અને પૂર્ણ',
+      onboardingPending: 'ઓનબોર્ડિંગ બાકી',
+      lastLoginLabel: 'છેલ્લું સાઇન ઇન',
+      lastLoginNever: 'પ્રથમ સત્ર અથવા નોંધાયેલ નથી',
+      permissionsLabel: 'અધિકૃત પરવાનગીઓ',
+      signOutLabel: 'સાઇન આઉટ',
+      signingOutLabel: 'સાઇન આઉટ થઈ રહ્યું છે...',
+      changePasswordTitle: 'પાસવર્ડ બદલો',
+      changePasswordDescription:
+        'પાસવર્ડ બદલવાથી બધા સક્રિય સત્રો સમાપ્ત થશે અને ફરીથી સાઇન ઇન કરવું પડશે.',
+      currentPasswordLabel: 'વર્તમાન પાસવર્ડ',
+      currentPasswordPlaceholder: 'તમારો વર્તમાન પાસવર્ડ દાખલ કરો',
+      newPasswordLabel: 'નવો પાસવર્ડ',
+      newPasswordPlaceholder: 'નવો મજબૂત પાસવર્ડ દાખલ કરો',
+      confirmPasswordLabel: 'નવો પાસવર્ડ ફરી દાખલ કરો',
+      confirmPasswordPlaceholder: 'તમારો નવો પાસવર્ડ ફરીથી લખો',
+      submitChangeLabel: 'પાસવર્ડ અપડેટ કરો',
+      submittingChangeLabel: 'પાસવર્ડ અપડેટ થઈ રહ્યો છે...',
+    },
+    passwordRules: {
+      heading: 'પાસવર્ડ આવશ્યકતાઓ',
+      length: '10 થી 128 અક્ષરો',
+      uppercase: 'ઓછામાં ઓછો એક મોટો અક્ષર (A–Z)',
+      lowercase: 'ઓછામાં ઓછો એક નાનો અક્ષર (a–z)',
+      number: 'ઓછામાં ઓછો એક અંક (0–9)',
+      special: 'ઓછામાં ઓછું એક વિશેષ ચિહ્ન (જેમ કે !@#$%)',
+    },
+    errors: {
+      emailRequired: 'કૃપા કરીને તમારું એડમિન ઈમેલ સરનામું દાખલ કરો.',
+      emailInvalid: 'કૃપા કરીને માન્ય ઈમેલ સરનામું દાખલ કરો.',
+      passwordRequired: 'કૃપા કરીને તમારો પાસવર્ડ દાખલ કરો.',
+      currentPasswordRequired: 'કૃપા કરીને તમારો વર્તમાન પાસવર્ડ દાખલ કરો.',
+      passwordMinLength: 'પાસવર્ડ ઓછામાં ઓછો 10 અક્ષરનો હોવો જોઈએ.',
+      passwordMaxLength: 'પાસવર્ડ 128 અક્ષરથી વધુ ન હોવો જોઈએ.',
+      passwordComplexity:
+        'પાસવર્ડમાં મોટો અક્ષર, નાનો અક્ષર, અંક અને વિશેષ ચિહ્ન હોવું જરૂરી છે.',
+      confirmPasswordRequired: 'કૃપા કરીને નવો પાસવર્ડ ફરી દાખલ કરો.',
+      passwordMismatch: 'બંને પાસવર્ડ મેળ ખાતા નથી.',
+      samePassword: 'નવો પાસવર્ડ વર્તમાન પાસવર્ડથી અલગ હોવો જોઈએ.',
+      invalidOrMissingToken: 'આ સુરક્ષા લિંકનું ટોકન ગાયબ છે અથવા અમાન્ય છે.',
+      invalidCredentials: 'ઈમેલ અથવા પાસવર્ડ ખોટો છે.',
+      accountDeactivated:
+        'આ એડમિન ખાતું હાલમાં નિષ્ક્રિય છે. કૃપા કરીને સુપર એડમિનનો સંપર્ક કરો.',
+      onboardingPending:
+        'ખાતાનું ઓનબોર્ડિંગ હજુ બાકી છે. સાઇન ઇન કરતા પહેલા ઈમેલ સેટઅપ લિંકનો ઉપયોગ કરો.',
+      rateLimited:
+        'ઘણા બધા પ્રયાસો થયા છે. કૃપા કરીને 15 મિનિટ પછી ફરી પ્રયાસ કરો.',
+      networkFailure:
+        'હાલમાં મંડળ સર્વર સાથે સંપર્ક થઈ શક્યો નથી. કૃપા કરીને ફરી પ્રયાસ કરો.',
+      validationSummary: 'કૃપા કરીને આગળ વધતા પહેલા દર્શાવેલ ભૂલો સુધારો.',
+    },
+  },
 };

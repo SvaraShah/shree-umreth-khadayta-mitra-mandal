@@ -407,4 +407,127 @@ export const en = {
       'The page you requested does not exist or may have moved. Please return to the Mandal homepage.',
     returnHome: 'Return to Homepage',
   },
+  adminAuth: {
+    portalLabel: 'Mandal Administration Portal',
+    backToWebsite: 'Back to Public Website',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    initializingSession: 'Verifying administrator session...',
+    sessionNoticeTitle: 'Session Notice',
+    login: {
+      eyebrow: 'Authorized Access Only',
+      title: 'Administrator Sign In',
+      subtitle:
+        'Sign in with your authorized Mandal administrator credentials to manage portal content.',
+      emailLabel: 'Email Address',
+      emailPlaceholder: 'admin@mandal.org',
+      passwordLabel: 'Password',
+      passwordPlaceholder: 'Enter your password',
+      submitLabel: 'Sign In',
+      submittingLabel: 'Signing In...',
+      forgotPasswordTitle: 'Need Password Assistance?',
+      forgotPasswordHelp:
+        'Please contact your Super Admin to request a password reset.',
+      loggedOutNotice: 'You have been signed out of the Admin Portal.',
+      logoutNetworkWarning:
+        'Your browser session was cleared, though the server could not be reached to confirm token revocation.',
+      passwordChangedNotice:
+        'Your password was updated successfully. For your security, please sign in again with your new password.',
+      sessionExpiredNotice:
+        'Your session has ended. Please sign in again to continue.',
+    },
+    reset: {
+      resetEyebrow: 'Account Recovery',
+      resetTitle: 'Reset Administrator Password',
+      resetSubtitle:
+        'Set a strong new password using your one-time administrator reset link.',
+      setupEyebrow: 'Administrator Onboarding',
+      setupTitle: 'Complete Account Password Setup',
+      setupSubtitle:
+        'Create your personal administrator password to activate your Mandal Admin Portal account.',
+      newPasswordLabel: 'New Password',
+      newPasswordPlaceholder: 'Enter a strong password',
+      confirmPasswordLabel: 'Confirm New Password',
+      confirmPasswordPlaceholder: 'Re-enter your new password',
+      submitResetLabel: 'Reset Password',
+      submittingResetLabel: 'Resetting Password...',
+      submitSetupLabel: 'Complete Password Setup',
+      submittingSetupLabel: 'Completing Setup...',
+      missingTokenTitle: 'Invalid or Incomplete Link',
+      missingTokenMessage:
+        'No valid one-time security token was detected in this link. Please check the email sent to you or request a new link from a Super Admin.',
+      resetSuccessTitle: 'Password Reset Complete',
+      resetSuccessMessage:
+        'Your password has been reset and existing sessions were revoked. You may now sign in with your new password.',
+      setupSuccessTitle: 'Onboarding Setup Complete',
+      setupSuccessMessage:
+        'Your administrator password has been configured and your account is now active. Please sign in to continue.',
+      goToLogin: 'Proceed to Sign In',
+    },
+    account: {
+      eyebrow: 'Administrator Account',
+      title: 'My Account & Security',
+      subtitle:
+        'Review your verified administrator profile details and update your portal password.',
+      profileTitle: 'Administrator Profile',
+      refreshingProfile: 'Refreshing verified profile...',
+      profileRefreshError:
+        'Showing current session details; unable to refresh profile from the server right now.',
+      fullNameLabel: 'Full Name',
+      emailLabel: 'Email Address',
+      roleLabel: 'Assigned Role',
+      onboardingLabel: 'Account Status',
+      onboardingCompleted: 'Active & Completed',
+      onboardingPending: 'Onboarding Pending',
+      lastLoginLabel: 'Last Sign In',
+      lastLoginNever: 'First session or not recorded',
+      permissionsLabel: 'Authorized Permissions',
+      signOutLabel: 'Sign Out',
+      signingOutLabel: 'Signing Out...',
+      changePasswordTitle: 'Change Password',
+      changePasswordDescription:
+        'Updating your password revokes all active portal sessions and requires signing in again.',
+      currentPasswordLabel: 'Current Password',
+      currentPasswordPlaceholder: 'Enter your current password',
+      newPasswordLabel: 'New Password',
+      newPasswordPlaceholder: 'Enter a new strong password',
+      confirmPasswordLabel: 'Confirm New Password',
+      confirmPasswordPlaceholder: 'Re-enter your new password',
+      submitChangeLabel: 'Update Password',
+      submittingChangeLabel: 'Updating Password...',
+    },
+    passwordRules: {
+      heading: 'Password Requirements',
+      length: '10 to 128 characters',
+      uppercase: 'At least one uppercase letter (A–Z)',
+      lowercase: 'At least one lowercase letter (a–z)',
+      number: 'At least one number (0–9)',
+      special: 'At least one special character (e.g. !@#$%)',
+    },
+    errors: {
+      emailRequired: 'Please enter your administrator email address.',
+      emailInvalid: 'Please provide a valid email address.',
+      passwordRequired: 'Please enter your password.',
+      currentPasswordRequired: 'Please enter your current password.',
+      passwordMinLength: 'Password must be at least 10 characters long.',
+      passwordMaxLength: 'Password must not exceed 128 characters.',
+      passwordComplexity:
+        'Password must include uppercase, lowercase, number, and special character.',
+      confirmPasswordRequired: 'Please confirm your new password.',
+      passwordMismatch: 'The confirmation password does not match.',
+      samePassword: 'New password must differ from your current password.',
+      invalidOrMissingToken:
+        'This security link token is missing or malformed.',
+      invalidCredentials: 'Invalid email or password.',
+      accountDeactivated:
+        'This administrator account is currently deactivated. Please contact your Super Admin.',
+      onboardingPending:
+        'Account onboarding is still pending. Please use your email setup link before signing in.',
+      rateLimited:
+        'Too many attempts. Please wait 15 minutes before trying again.',
+      networkFailure:
+        'Unable to reach the Mandal server. Please check your connection and try again.',
+      validationSummary: 'Please fix the highlighted fields before continuing.',
+    },
+  },
 };

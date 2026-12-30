@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { en } from '../translations/en.js';
 import { gu } from '../translations/gu.js';
@@ -18,6 +18,10 @@ const DICTIONARIES = { en, gu };
 
 const LanguageContext = createContext(null);
 
+function isAdminPathname(pathname = '') {
+  return /^\/admin(?=\/|$)/.test(pathname.trim());
+}
+
 function resolveNestedKey(dictionary, key) {
   return key.split('.').reduce((acc, part) => {
     if (acc && typeof acc === 'object' && part in acc) {
@@ -29,14 +33,19 @@ function resolveNestedKey(dictionary, key) {
 
 /**
  * Provides route-synchronized English/Gujarati language state, localStorage persistence,
- * dictionary lookup with fallback, and bilingual data field resolution.
+ * URL-preserving language switching inside /admin/*, dictionary lookup with fallback,
+ * and bilingual data field resolution.
  */
 export function LanguageProvider({ children }) {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const [preferredLang, setPreferredLang] = useState(
+    () => getStoredLanguage() || DEFAULT_LANGUAGE
+  );
+
   const routeLang = getLanguageFromPath(location.pathname);
-  const language = routeLang || getStoredLanguage() || DEFAULT_LANGUAGE;
+  const language = routeLang || preferredLang || DEFAULT_LANGUAGE;
 
   useEffect(() => {
     persistLanguage(language);
@@ -48,6 +57,12 @@ export function LanguageProvider({ children }) {
     (nextLang) => {
       if (!isSupportedLanguage(nextLang)) return;
       persistLanguage(nextLang);
+      setPreferredLang(nextLang);
+
+      if (isAdminPathname(location.pathname)) {
+        return;
+      }
+
       const nextPath = buildLocalizedPath(nextLang, location.pathname);
       navigate(`${nextPath}${location.search}${location.hash}`);
     },

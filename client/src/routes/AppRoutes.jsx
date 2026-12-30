@@ -1,8 +1,9 @@
-import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Container } from '../components/ui/Container.jsx';
 import { Section } from '../components/ui/Section.jsx';
 import { StatusState } from '../components/ui/StatusState.jsx';
+import { AUTH_STATUS, AuthProvider, useAuth } from '../context/AuthContext.jsx';
 import { LanguageProvider, useLanguage } from '../context/LanguageContext.jsx';
 import { PublicLayout } from '../layouts/PublicLayout.jsx';
 import HomePage from '../pages/public/HomePage.jsx';
@@ -21,6 +22,12 @@ const AnnouncementDetailPage = lazy(() =>
 const ContactPage = lazy(() => import('../pages/public/ContactPage.jsx'));
 const NotFoundPage = lazy(() => import('../pages/public/NotFoundPage.jsx'));
 const FoundationStatusPage = lazy(() => import('../pages/FoundationStatusPage.jsx'));
+
+const AdminLoginPage = lazy(() => import('../pages/admin/AdminLoginPage.jsx'));
+const AdminResetPasswordPage = lazy(() =>
+  import('../pages/admin/AdminResetPasswordPage.jsx')
+);
+const AdminAccountPage = lazy(() => import('../pages/admin/AdminAccountPage.jsx'));
 
 const PUBLIC_CHILD_ROUTES = [
   { key: 'home', index: true, element: <HomePage /> },
@@ -60,28 +67,87 @@ function RouteFallback() {
   );
 }
 
+/**
+ * Minimal temporary Milestone 3B.2 auth gate for /admin/account verification.
+ * Full AdminLayout and role-based ProtectedRoute guards belong to Milestone 3B.3.
+ */
+function TemporaryAdminAuthGate({ children }) {
+  const { status, ensureSessionInitialized } = useAuth();
+  const { language, t } = useLanguage();
+  const location = useLocation();
+
+  useEffect(() => {
+    ensureSessionInitialized();
+  }, [ensureSessionInitialized]);
+
+  if (status === AUTH_STATUS.INITIALIZING) {
+    return (
+      <Section variant="ivory" spacing="lg">
+        <Container size="narrow">
+          <StatusState
+            variant="loading"
+            title={t('adminAuth.initializingSession')}
+            lang={language}
+          />
+        </Container>
+      </Section>
+    );
+  }
+
+  if (status !== AUTH_STATUS.AUTHENTICATED) {
+    return (
+      <Navigate
+        to="/admin/login"
+        replace
+        state={{ from: `${location.pathname}${location.search}` }}
+      />
+    );
+  }
+
+  return children;
+}
+
 export default function AppRoutes() {
   return (
     <LanguageProvider>
-      <Suspense fallback={<RouteFallback />}>
-        <Routes>
-          <Route path="/" element={<RootRedirect />} />
-          <Route path="/en" element={<PublicLayout />}>
-            {PUBLIC_CHILD_ROUTES.map(({ key, ...routeProps }) => (
-              <Route key={`en-${key}`} {...routeProps} />
-            ))}
-          </Route>
-          <Route path="/gu" element={<PublicLayout />}>
-            {PUBLIC_CHILD_ROUTES.map(({ key, ...routeProps }) => (
-              <Route key={`gu-${key}`} {...routeProps} />
-            ))}
-          </Route>
-          <Route path="/system-status" element={<FoundationStatusPage />} />
-          <Route path="*" element={<PublicLayout />}>
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-        </Routes>
-      </Suspense>
+      <AuthProvider>
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            <Route path="/" element={<RootRedirect />} />
+            <Route path="/en" element={<PublicLayout />}>
+              {PUBLIC_CHILD_ROUTES.map(({ key, ...routeProps }) => (
+                <Route key={`en-${key}`} {...routeProps} />
+              ))}
+            </Route>
+            <Route path="/gu" element={<PublicLayout />}>
+              {PUBLIC_CHILD_ROUTES.map(({ key, ...routeProps }) => (
+                <Route key={`gu-${key}`} {...routeProps} />
+              ))}
+            </Route>
+            <Route
+              path="/admin"
+              element={<Navigate to="/admin/account" replace />}
+            />
+            <Route path="/admin/login" element={<AdminLoginPage />} />
+            <Route
+              path="/admin/reset-password"
+              element={<AdminResetPasswordPage />}
+            />
+            <Route
+              path="/admin/account"
+              element={
+                <TemporaryAdminAuthGate>
+                  <AdminAccountPage />
+                </TemporaryAdminAuthGate>
+              }
+            />
+            <Route path="/system-status" element={<FoundationStatusPage />} />
+            <Route path="*" element={<PublicLayout />}>
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </Suspense>
+      </AuthProvider>
     </LanguageProvider>
   );
 }
