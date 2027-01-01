@@ -103,6 +103,15 @@ const pageSchema = new mongoose.Schema(
         message: 'Cannot store more than 12 initiatives on a page.',
       },
     },
+    seo: {
+      metaTitle: bilingualTextField(160, 240, ''),
+      metaDescription: bilingualTextField(320, 480, ''),
+      ogImage: {
+        url: { type: String, default: null, trim: true, maxlength: 1000 },
+        publicId: { type: String, default: null, trim: true, maxlength: 300 },
+        alt: bilingualTextField(200, 300, ''),
+      },
+    },
     isSystem: {
       type: Boolean,
       default: false,

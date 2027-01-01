@@ -104,6 +104,36 @@ export function formatDisplayDate(value, language = 'en') {
 }
 
 /**
+ * Resolves the published GalleryAlbum associated with a published Event via either
+ * event.albumId or album.eventId, ensuring unpublished albums never leak publicly.
+ */
+export function findPublishedAlbumForEvent(event, albums = []) {
+  if (!event || !Array.isArray(albums) || albums.length === 0) {
+    return null;
+  }
+
+  const eventId = event._id || event.id;
+  const publishedAlbums = albums.filter(
+    (album) => album && album.status === 'published'
+  );
+
+  if (event.albumId) {
+    const directMatch = publishedAlbums.find(
+      (album) => (album._id || album.id) === event.albumId
+    );
+    if (directMatch) return directMatch;
+  }
+
+  if (eventId) {
+    return (
+      publishedAlbums.find((album) => album.eventId === eventId) || null
+    );
+  }
+
+  return null;
+}
+
+/**
  * Builds announcement bar display items from verified upcoming published events.
  */
 export function buildEventAnnouncements(events = [], language = 'en', referenceDate = new Date()) {

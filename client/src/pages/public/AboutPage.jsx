@@ -1,12 +1,15 @@
 import { CommunityCtaSection } from '../../components/common/CommunityCtaSection.jsx';
 import { PageBanner } from '../../components/common/PageBanner.jsx';
 import { ResponsiveImage } from '../../components/common/ResponsiveImage.jsx';
+import { SeoHead } from '../../components/common/SeoHead.jsx';
 import { Card } from '../../components/ui/Card.jsx';
 import { Container } from '../../components/ui/Container.jsx';
 import { Section } from '../../components/ui/Section.jsx';
 import { SectionHeading } from '../../components/ui/SectionHeading.jsx';
+import { StatusState } from '../../components/ui/StatusState.jsx';
 import { useLanguage } from '../../context/LanguageContext.jsx';
-import { aboutPageContent as defaultAboutContent, siteSettings } from '../../data/content/mandalContent.js';
+import { usePublicSite } from '../../context/PublicSiteContext.jsx';
+import { aboutPageContent as defaultAboutContent } from '../../data/content/mandalContent.js';
 import { cn } from '../../utils/cn.js';
 
 const PRINCIPLE_PATHS = {
@@ -45,8 +48,100 @@ function PrincipleIcon({ type }) {
   );
 }
 
-export default function AboutPage({ pageContent = defaultAboutContent }) {
+export default function AboutPage({ pageContent: propPageContent }) {
   const { language, isGujarati, t, resolveField, toLocalizedPath } = useLanguage();
+  const { settings, aboutPage: contextAboutPage, aboutPageStatus } = usePublicSite();
+
+  const isLoadingPage = !propPageContent && aboutPageStatus === 'loading';
+  const isPendingPublication = !propPageContent && aboutPageStatus === 'unpublished';
+  const pageContent = propPageContent || contextAboutPage || defaultAboutContent;
+
+  const pageTitle = pageContent?.title
+    ? resolveField(pageContent.title, '').text || t('about.title')
+    : t('about.title');
+  const pageSubtitle = pageContent?.subtitle
+    ? resolveField(pageContent.subtitle, '').text || t('about.subtitle')
+    : t('about.subtitle');
+  const aboutAlt =
+    resolveField(settings.aboutImage?.alt, '').text || t('home.intro.imageAlt');
+
+  if (isLoadingPage) {
+    return (
+      <>
+        <SeoHead
+          title={t('about.title')}
+          description={t('about.subtitle')}
+          ogImageUrl={settings.bannerImages.heritage?.url || undefined}
+        />
+        <PageBanner
+          title={t('about.title')}
+          subtitle={t('about.subtitle')}
+          backgroundImage={settings.bannerImages.heritage?.url}
+          lang={language}
+          breadcrumbs={[
+            { label: t('common.homeBreadcrumb'), to: toLocalizedPath('') },
+            { label: t('about.title') },
+          ]}
+        />
+        <Section variant="ivory" spacing="lg">
+          <Container>
+            <StatusState
+              variant="loading"
+              title={t('common.loadingSection')}
+              lang={language}
+              className="rounded-sm border-bronze/30 bg-ivory-surface heritage-card-shadow"
+            />
+          </Container>
+        </Section>
+      </>
+    );
+  }
+
+  if (isPendingPublication) {
+    return (
+      <>
+        <SeoHead
+          title={t('about.title')}
+          description={t('about.subtitle')}
+          ogImageUrl={settings.bannerImages.heritage?.url || undefined}
+        />
+        <PageBanner
+          title={t('about.title')}
+          subtitle={t('about.subtitle')}
+          backgroundImage={settings.bannerImages.heritage?.url}
+          lang={language}
+          breadcrumbs={[
+            { label: t('common.homeBreadcrumb'), to: toLocalizedPath('') },
+            { label: t('about.title') },
+          ]}
+        />
+        <Section variant="ivory" spacing="lg">
+          <Container>
+            <StatusState
+              variant="info"
+              title={t('about.pendingPublicationTitle')}
+              message={t('about.pendingPublicationMessage')}
+              lang={language}
+            />
+          </Container>
+        </Section>
+        <CommunityCtaSection
+          variant="sandstone"
+          eyebrow={t('about.ctaEyebrow')}
+          title={t('about.ctaTitle')}
+          description={t('about.ctaDescription')}
+          primaryAction={{
+            to: toLocalizedPath('/presidents'),
+            label: t('about.ctaPresidents'),
+          }}
+          secondaryAction={{
+            to: toLocalizedPath('/contact'),
+            label: t('about.ctaContact'),
+          }}
+        />
+      </>
+    );
+  }
 
   const intro = resolveField(pageContent.introduction);
   const history = resolveField(pageContent.history);
@@ -54,6 +149,10 @@ export default function AboutPage({ pageContent = defaultAboutContent }) {
   const vision = resolveField(pageContent.vision);
   const mission = resolveField(pageContent.mission);
   const values = resolveField(pageContent.values);
+  const seoTitle = resolveField(pageContent.seo?.metaTitle, '').text || pageTitle;
+  const seoDesc =
+    resolveField(pageContent.seo?.metaDescription, '').text || pageSubtitle;
+  const seoImageUrl = pageContent.seo?.ogImage?.url || undefined;
 
   const principleCards = [
     { key: 'vision', title: t('about.visionTitle'), field: vision },
@@ -63,15 +162,16 @@ export default function AboutPage({ pageContent = defaultAboutContent }) {
 
   return (
     <>
+      <SeoHead title={seoTitle} description={seoDesc} ogImageUrl={seoImageUrl} />
       {/* 1. Heritage Page Banner */}
       <PageBanner
-        title={t('about.title')}
-        subtitle={t('about.subtitle')}
-        backgroundImage={siteSettings.bannerImages.heritage}
+        title={pageTitle}
+        subtitle={pageSubtitle}
+        backgroundImage={settings.bannerImages.heritage?.url}
         lang={language}
         breadcrumbs={[
           { label: t('common.homeBreadcrumb'), to: toLocalizedPath('') },
-          { label: t('about.title') },
+          { label: pageTitle },
         ]}
       />
 
@@ -113,8 +213,8 @@ export default function AboutPage({ pageContent = defaultAboutContent }) {
             <div className="lg:col-span-5">
               <figure className="overflow-hidden rounded-sm border border-bronze/25 bg-ivory-surface p-2 heritage-card-shadow">
                 <ResponsiveImage
-                  src={siteSettings.aboutImageUrl}
-                  alt={t('home.intro.imageAlt')}
+                  src={settings.aboutImage?.url}
+                  alt={aboutAlt}
                   aspect="landscape"
                   placeholderLabel={t('common.photoRequired')}
                   lang={language}
@@ -240,10 +340,10 @@ export default function AboutPage({ pageContent = defaultAboutContent }) {
             ))}
           </div>
 
-          {siteSettings.decorativeImages?.skylineEtching && (
+          {settings.decorativeImages?.skylineEtching && (
             <div className="mt-10 overflow-hidden">
               <img
-                src={siteSettings.decorativeImages.skylineEtching}
+                src={settings.decorativeImages.skylineEtching}
                 alt=""
                 aria-hidden="true"
                 width={1440}

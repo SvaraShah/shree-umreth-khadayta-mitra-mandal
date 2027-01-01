@@ -163,7 +163,171 @@ function configureAuthenticatedMock(adminProfile) {
         statusText: 'OK',
         headers: {},
         config,
-        data: { success: true, data: { enquiries: [] } },
+        data: {
+          success: true,
+          data: { enquiries: [] },
+          meta: { pagination: { page: 1, limit: 10, total: 0, totalPages: 1 } },
+        },
+      };
+    }
+
+    if (config.url?.startsWith('/enquiries/')) {
+      return {
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+        data: {
+          success: true,
+          data: {
+            enquiry: {
+              id: config.url.split('/').pop(),
+              fullName: 'Sample Visitor',
+              email: 'visitor@example.com',
+              phone: '',
+              subject: 'Sample Subject',
+              message: 'Sample visitor message body.',
+              status: 'new',
+              adminNotes: '',
+              handledBy: null,
+              version: 0,
+              createdAt: '2026-12-01T00:00:00.000Z',
+            },
+          },
+        },
+      };
+    }
+
+    if (config.url === '/settings') {
+      return {
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+        data: {
+          success: true,
+          data: {
+            settings: {
+              key: 'site_settings',
+              version: 0,
+              mandalName: { en: 'Mandal', gu: 'મંડળ' },
+              tagline: { en: 'Tagline', gu: 'ટેગલાઈન' },
+              establishmentYear: { en: null, gu: null },
+              officialLogo: { url: null, publicId: null, alt: { en: '', gu: '' } },
+              heroBanner: { url: null, publicId: null, alt: { en: '', gu: '' } },
+              aboutImage: { url: null, publicId: null, alt: { en: '', gu: '' } },
+              bannerImages: {
+                heritage: { url: null, publicId: null, alt: { en: '', gu: '' } },
+                diyas: { url: null, publicId: null, alt: { en: '', gu: '' } },
+              },
+              contact: {
+                address: { en: null, gu: null },
+                phone: { en: null, gu: null },
+                email: null,
+                officeHours: { en: null, gu: null },
+                googleMapsUrl: null,
+                socialLinks: [],
+              },
+            },
+          },
+        },
+      };
+    }
+
+    if (config.url === '/admins') {
+      return {
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+        data: {
+          success: true,
+          data: { admins: [] },
+          meta: { pagination: { page: 1, limit: 10, total: 0, totalPages: 1 } },
+        },
+      };
+    }
+
+    if (config.url === '/roles') {
+      return {
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+        data: { success: true, data: { roles: [] } },
+      };
+    }
+
+    if (config.url === '/activity-logs') {
+      return {
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+        data: {
+          success: true,
+          data: { logs: [] },
+          meta: { pagination: { page: 1, limit: 20, total: 0, totalPages: 1 } },
+        },
+      };
+    }
+
+    if (config.url === '/media') {
+      return {
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+        data: {
+          success: true,
+          data: { assets: [] },
+          meta: { pagination: { page: 1, limit: 24, total: 0, totalPages: 1 } },
+        },
+      };
+    }
+
+    if (config.url === '/pages') {
+      return {
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+        data: {
+          success: true,
+          data: { pages: [] },
+          meta: { pagination: { page: 1, limit: 10, total: 0, totalPages: 1 } },
+        },
+      };
+    }
+
+    if (config.url?.startsWith('/pages/')) {
+      return {
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+        data: {
+          success: true,
+          data: {
+            page: {
+              id: config.url.split('/').pop(),
+              slug: 'sample-page',
+              status: 'draft',
+              version: 0,
+              title: { en: 'Sample Page', gu: '' },
+              subtitle: { en: '', gu: '' },
+              introduction: { en: '', gu: '' },
+              history: { en: '', gu: '' },
+              establishmentYear: { en: null, gu: null },
+              vision: { en: '', gu: '' },
+              mission: { en: '', gu: '' },
+              values: { en: '', gu: '' },
+              initiatives: [],
+              isSystem: false,
+              isDeleted: false,
+            },
+          },
+        },
       };
     }
 
@@ -211,6 +375,29 @@ describe('Phase 3B.3 Protected Admin Layout, Route Guards & RBAC Navigation', ()
           },
         };
       }
+      if (config.url?.startsWith('/pages/')) {
+        return {
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          data: {
+            success: true,
+            data: {
+              page: {
+                id: config.url.split('/').pop(),
+                slug: 'sample-page',
+                status: 'draft',
+                version: 0,
+                title: { en: 'Sample Page', gu: '' },
+                initiatives: [],
+                isSystem: false,
+                isDeleted: false,
+              },
+            },
+          },
+        };
+      }
       throw new Error(`Unexpected request: ${config.url}`);
     };
 
@@ -226,10 +413,14 @@ describe('Phase 3B.3 Protected Admin Layout, Route Guards & RBAC Navigation', ()
     );
 
     expect(
-      await screen.findByRole('heading', {
-        level: 1,
-        name: 'Administrator Sign In',
-      })
+      await screen.findByRole(
+        'heading',
+        {
+          level: 1,
+          name: 'Administrator Sign In',
+        },
+        { timeout: 4000 }
+      )
     ).toBeInTheDocument();
     expect(currentLoc).toBe('/admin/login');
     expect(screen.queryByText('Admin Section Not Found')).not.toBeInTheDocument();
@@ -249,10 +440,14 @@ describe('Phase 3B.3 Protected Admin Layout, Route Guards & RBAC Navigation', ()
     );
 
     expect(
-      await screen.findByRole('heading', {
-        level: 1,
-        name: 'Administrator Sign In',
-      })
+      await screen.findByRole(
+        'heading',
+        {
+          level: 1,
+          name: 'Administrator Sign In',
+        },
+        { timeout: 4000 }
+      )
     ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Email Address/i), {

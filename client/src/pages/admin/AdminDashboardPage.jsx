@@ -384,7 +384,7 @@ export default function AdminDashboardPage() {
               </p>
             </div>
 
-            {isEventsGalleryRole && (
+            {isEventsGalleryRole && unavailableModules.length > 0 && (
               <StatusState
                 variant="info"
                 message={t(

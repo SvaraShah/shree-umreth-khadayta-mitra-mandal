@@ -1260,9 +1260,7 @@ describe('Milestone 3.2B.4 Contact Enquiries API & Dashboard Permission Isolatio
       expect(JSON.stringify(superDash.body.data.metrics.settings)).not.toContain(
         'private-secret-public-id'
       );
-      expect(
-        superDash.body.data.unavailableModules.map((m) => m.key)
-      ).toEqual(['presidents', 'committee', 'gallery', 'events', 'announcements']);
+      expect(superDash.body.data.unavailableModules).toEqual([]);
 
       // 2. Content Admin queries ONLY Page and Enquiry collections; never Admin, Role, ActivityLog, or Setting.
       // (Note: authenticate middleware calls Admin.findById().populate('role') which touches Role.find;
@@ -1279,8 +1277,14 @@ describe('Milestone 3.2B.4 Contact Enquiries API & Dashboard Permission Isolatio
         .set('Authorization', `Bearer ${contentToken}`);
       expect(contentDash.status).toBe(200);
       expect(Object.keys(contentDash.body.data.metrics).sort()).toEqual([
+        'announcements',
+        'committee',
         'enquiries',
+        'events',
+        'gallery',
+        'media',
         'pages',
+        'presidents',
       ]);
       expect(contentDash.body.data.recentActivities).toBeUndefined();
       expect(adminCountSpy).not.toHaveBeenCalled();
@@ -1289,9 +1293,7 @@ describe('Milestone 3.2B.4 Contact Enquiries API & Dashboard Permission Isolatio
       expect(logCountSpy).not.toHaveBeenCalled();
       expect(logFindSpy).not.toHaveBeenCalled();
       expect(settingFindOneSpy).not.toHaveBeenCalled();
-      expect(
-        contentDash.body.data.unavailableModules.map((m) => m.key)
-      ).toEqual(['presidents', 'committee', 'gallery', 'events', 'announcements']);
+      expect(contentDash.body.data.unavailableModules).toEqual([]);
 
       // Direct service-level check also confirms Role.find is never called for non-ADMINS_MANAGE callers.
       const { getDashboardSummary } = await import('../services/dashboardService.js');
@@ -1303,8 +1305,14 @@ describe('Milestone 3.2B.4 Contact Enquiries API & Dashboard Permission Isolatio
         admin: populatedContentAdmin,
       });
       expect(Object.keys(directContentDash.metrics).sort()).toEqual([
+        'announcements',
+        'committee',
         'enquiries',
+        'events',
+        'gallery',
+        'media',
         'pages',
+        'presidents',
       ]);
       expect(roleFindSpy).not.toHaveBeenCalled();
 
@@ -1317,12 +1325,27 @@ describe('Milestone 3.2B.4 Contact Enquiries API & Dashboard Permission Isolatio
         .get('/api/dashboard/summary')
         .set('Authorization', `Bearer ${eventsToken}`);
       expect(eventsDash.status).toBe(200);
-      expect(eventsDash.body.data.metrics).toEqual({});
+      expect(eventsDash.body.data.metrics.admins).toBeUndefined();
+      expect(eventsDash.body.data.metrics.pages).toBeUndefined();
+      expect(eventsDash.body.data.metrics.enquiries).toBeUndefined();
+      expect(eventsDash.body.data.metrics.settings).toBeUndefined();
+      expect(eventsDash.body.data.metrics.activityLogs).toBeUndefined();
+      expect(eventsDash.body.data.metrics.presidents).toBeUndefined();
+      expect(eventsDash.body.data.metrics.committee).toBeUndefined();
+      expect(eventsDash.body.data.metrics.announcements).toBeUndefined();
+      expect(eventsDash.body.data.metrics.gallery).toEqual({
+        albums: 0,
+        publishedAlbums: 0,
+        images: 0,
+      });
+      expect(eventsDash.body.data.metrics.events).toEqual({
+        total: 0,
+        published: 0,
+        upcoming: 0,
+      });
+      expect(eventsDash.body.data.metrics.media).toEqual({ total: 0 });
       expect(eventsDash.body.data.recentActivities).toBeUndefined();
-      expect(eventsDash.body.data.unavailableModules.map((m) => m.key)).toEqual([
-        'gallery',
-        'events',
-      ]);
+      expect(eventsDash.body.data.unavailableModules).toEqual([]);
       expect(adminCountSpy).not.toHaveBeenCalled();
       expect(roleCountSpy).not.toHaveBeenCalled();
       expect(logCountSpy).not.toHaveBeenCalled();

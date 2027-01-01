@@ -1,4 +1,5 @@
 import { useLanguage } from '../../context/LanguageContext.jsx';
+import { usePublicSite } from '../../context/PublicSiteContext.jsx';
 import {
   demoAnnouncements,
   demoEvents,
@@ -8,7 +9,6 @@ import {
   events as defaultEvents,
   galleryAlbums as defaultAlbums,
   galleryImages as defaultImages,
-  siteSettings,
 } from '../../data/content/mandalContent.js';
 import { cn } from '../../utils/cn.js';
 import {
@@ -140,14 +140,32 @@ function EditorialPreviewCard({
 /**
  * Events preview prioritizing verified published CMS events over clearly badged illustrative demos.
  */
-export function HomeEventsPreviewSection({ events = defaultEvents }) {
+export function HomeEventsPreviewSection({ events: propEvents }) {
   const { language, isGujarati, t, resolveField, toLocalizedPath } = useLanguage();
+  const {
+    events: publicEvents,
+    moduleStates,
+    allowDemoFallback,
+    reloadPublicSite,
+  } = usePublicSite();
+  const isManagedByContext = propEvents === undefined;
+  const showLoading = isManagedByContext && moduleStates.events === 'loading';
+  const showError = isManagedByContext && moduleStates.events === 'error';
+  const events = propEvents !== undefined ? propEvents : publicEvents || defaultEvents;
 
   const upcomingEvents = getUpcomingPublishedEvents(events);
   const pastEvents = getPastPublishedEvents(events);
   const realEvents = [...upcomingEvents, ...pastEvents];
-  const showingDemo = realEvents.length === 0 && demoEvents.length > 0;
-  const displayEvents = (realEvents.length > 0 ? realEvents : demoEvents).slice(0, 2);
+  const showingDemo =
+    !showLoading &&
+    !showError &&
+    realEvents.length === 0 &&
+    isManagedByContext &&
+    allowDemoFallback &&
+    demoEvents.length > 0;
+  const displayEvents = (
+    realEvents.length > 0 ? realEvents : showingDemo ? demoEvents : []
+  ).slice(0, 2);
 
   return (
     <Section variant="sandstone" spacing="lg" bordered>
@@ -175,7 +193,28 @@ export function HomeEventsPreviewSection({ events = defaultEvents }) {
           </p>
         )}
 
-        {displayEvents.length === 0 ? (
+        {showLoading ? (
+          <div className="mt-8">
+            <StatusState
+              variant="loading"
+              title={t('common.loadingSection')}
+              lang={language}
+              className="rounded-sm"
+            />
+          </div>
+        ) : showError ? (
+          <div className="mt-8">
+            <StatusState
+              variant="error"
+              title={t('common.moduleErrorTitle')}
+              message={t('common.moduleErrorMessage')}
+              actionLabel={t('common.retry')}
+              onAction={reloadPublicSite}
+              lang={language}
+              className="rounded-sm"
+            />
+          </div>
+        ) : displayEvents.length === 0 ? (
           <div className="mt-8">
             <StatusState
               variant="empty"
@@ -230,17 +269,43 @@ export function HomeEventsPreviewSection({ events = defaultEvents }) {
 /**
  * News & Announcements preview prioritizing published CMS notices over clearly badged demo circulars.
  */
-export function HomeAnnouncementsPreviewSection({ announcements = defaultAnnouncements }) {
+export function HomeAnnouncementsPreviewSection({
+  announcements: propAnnouncements,
+}) {
   const { language, isGujarati, t, resolveField, toLocalizedPath } = useLanguage();
+  const {
+    announcements: publicAnnouncements,
+    moduleStates,
+    allowDemoFallback,
+    reloadPublicSite,
+  } = usePublicSite();
+  const isManagedByContext = propAnnouncements === undefined;
+  const showLoading =
+    isManagedByContext && moduleStates.announcements === 'loading';
+  const showError =
+    isManagedByContext && moduleStates.announcements === 'error';
+  const announcements =
+    propAnnouncements !== undefined
+      ? propAnnouncements
+      : publicAnnouncements || defaultAnnouncements;
 
   const realAnnouncements = announcements
     .filter((item) => item && item.status === 'published')
     .sort((a, b) => new Date(b.publishedAt || 0) - new Date(a.publishedAt || 0));
-  const showingDemo = realAnnouncements.length === 0 && demoAnnouncements.length > 0;
-  const displayItems = (realAnnouncements.length > 0 ? realAnnouncements : demoAnnouncements).slice(
-    0,
-    2
-  );
+  const showingDemo =
+    !showLoading &&
+    !showError &&
+    realAnnouncements.length === 0 &&
+    isManagedByContext &&
+    allowDemoFallback &&
+    demoAnnouncements.length > 0;
+  const displayItems = (
+    realAnnouncements.length > 0
+      ? realAnnouncements
+      : showingDemo
+        ? demoAnnouncements
+        : []
+  ).slice(0, 2);
 
   return (
     <Section variant="ivory" spacing="lg">
@@ -268,7 +333,28 @@ export function HomeAnnouncementsPreviewSection({ announcements = defaultAnnounc
           </p>
         )}
 
-        {displayItems.length === 0 ? (
+        {showLoading ? (
+          <div className="mt-8">
+            <StatusState
+              variant="loading"
+              title={t('common.loadingSection')}
+              lang={language}
+              className="rounded-sm"
+            />
+          </div>
+        ) : showError ? (
+          <div className="mt-8">
+            <StatusState
+              variant="error"
+              title={t('common.moduleErrorTitle')}
+              message={t('common.moduleErrorMessage')}
+              actionLabel={t('common.retry')}
+              onAction={reloadPublicSite}
+              lang={language}
+              className="rounded-sm"
+            />
+          </div>
+        ) : displayItems.length === 0 ? (
           <div className="mt-8">
             <StatusState
               variant="empty"
@@ -313,10 +399,18 @@ export function HomeAnnouncementsPreviewSection({ announcements = defaultAnnounc
  * without fabricating stock gallery photos.
  */
 export function HomeGalleryHighlightSection({
-  albums = defaultAlbums,
-  images = defaultImages,
+  albums: propAlbums,
+  images: propImages,
 }) {
   const { language, isGujarati, t, resolveField, toLocalizedPath } = useLanguage();
+  const { galleryData, moduleStates, reloadPublicSite } = usePublicSite();
+  const isManagedByContext = propAlbums === undefined && propImages === undefined;
+  const showLoading = isManagedByContext && moduleStates.gallery === 'loading';
+  const showError = isManagedByContext && moduleStates.gallery === 'error';
+  const albums =
+    propAlbums !== undefined ? propAlbums : galleryData.albums || defaultAlbums;
+  const images =
+    propImages !== undefined ? propImages : galleryData.images || defaultImages;
 
   const publishedAlbums = albums.filter((album) => album && album.status === 'published');
   const publishedAlbumIds = new Set(publishedAlbums.map((album) => album._id));
@@ -340,7 +434,24 @@ export function HomeGalleryHighlightSection({
         />
 
         <div className="mt-8">
-          {publishedPhotos.length > 0 ? (
+          {showLoading ? (
+            <StatusState
+              variant="loading"
+              title={t('common.loadingSection')}
+              lang={language}
+              className="rounded-sm"
+            />
+          ) : showError ? (
+            <StatusState
+              variant="error"
+              title={t('common.moduleErrorTitle')}
+              message={t('common.moduleErrorMessage')}
+              actionLabel={t('common.retry')}
+              onAction={reloadPublicSite}
+              lang={language}
+              className="rounded-sm"
+            />
+          ) : publishedPhotos.length > 0 ? (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {publishedPhotos.map((photo) => {
                 const caption = resolveField(photo.caption, '');
@@ -443,9 +554,10 @@ export function HomeGalleryHighlightSection({
  */
 export function HomeEngagementCtaSection() {
   const { language, isGujarati, t, resolveField, toLocalizedPath } = useLanguage();
-  const address = resolveField(siteSettings.contact.address);
-  const phone = resolveField(siteSettings.contact.phone);
-  const email = resolveField(siteSettings.contact.email);
+  const { settings } = usePublicSite();
+  const address = resolveField(settings.contact.address);
+  const phone = resolveField(settings.contact.phone);
+  const email = resolveField(settings.contact.email);
 
   return (
     <Section variant="ivory" spacing="md">

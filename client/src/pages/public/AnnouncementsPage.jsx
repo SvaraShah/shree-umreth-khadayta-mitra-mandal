@@ -1,6 +1,7 @@
 import { CommunityCtaSection } from '../../components/common/CommunityCtaSection.jsx';
 import { PageBanner } from '../../components/common/PageBanner.jsx';
 import { ResponsiveImage } from '../../components/common/ResponsiveImage.jsx';
+import { SeoHead } from '../../components/common/SeoHead.jsx';
 import { Badge } from '../../components/ui/Badge.jsx';
 import { ButtonLink } from '../../components/ui/Button.jsx';
 import { Card } from '../../components/ui/Card.jsx';
@@ -8,32 +9,60 @@ import { Container } from '../../components/ui/Container.jsx';
 import { Section } from '../../components/ui/Section.jsx';
 import { StatusState } from '../../components/ui/StatusState.jsx';
 import { useLanguage } from '../../context/LanguageContext.jsx';
+import { usePublicSite } from '../../context/PublicSiteContext.jsx';
 import { demoAnnouncements } from '../../data/content/demoShowcaseContent.js';
-import {
-  announcements as defaultAnnouncements,
-  siteSettings,
-} from '../../data/content/mandalContent.js';
+import { announcements as defaultAnnouncements } from '../../data/content/mandalContent.js';
 import { cn } from '../../utils/cn.js';
 import { formatDisplayDate } from '../../utils/eventsAdapter.js';
 
-export default function AnnouncementsPage({ announcements = defaultAnnouncements }) {
+export default function AnnouncementsPage({ announcements: announcementsProp }) {
   const { language, isGujarati, t, resolveField, toLocalizedPath } = useLanguage();
+  const {
+    settings,
+    announcements: publicAnnouncements,
+    moduleStates,
+    allowDemoFallback,
+    reloadPublicSite,
+  } = usePublicSite();
+  const isManagedByContext = announcementsProp === undefined;
+  const showLoading =
+    isManagedByContext && moduleStates.announcements === 'loading';
+  const showError = isManagedByContext && moduleStates.announcements === 'error';
+
+  const announcements =
+    announcementsProp !== undefined
+      ? announcementsProp
+      : publicAnnouncements.length > 0
+        ? publicAnnouncements
+        : defaultAnnouncements;
 
   const publishedAnnouncements = announcements
     .filter((item) => item && item.status === 'published')
     .sort((a, b) => new Date(b.publishedAt || 0) - new Date(a.publishedAt || 0));
 
   const usingDemoFallback =
-    publishedAnnouncements.length === 0 && demoAnnouncements.length > 0;
-  const displayItems = usingDemoFallback ? demoAnnouncements : publishedAnnouncements;
+    !showLoading &&
+    !showError &&
+    publishedAnnouncements.length === 0 &&
+    allowDemoFallback &&
+    announcementsProp === undefined &&
+    demoAnnouncements.length > 0;
+  const displayItems = usingDemoFallback
+    ? demoAnnouncements
+    : publishedAnnouncements;
   const [featuredItem, ...otherItems] = displayItems;
 
   return (
     <>
+      <SeoHead
+        title={t('announcements.title')}
+        description={t('announcements.subtitle')}
+        ogImageUrl={settings.bannerImages.diyas?.url || undefined}
+      />
       <PageBanner
         title={t('announcements.title')}
         subtitle={t('announcements.subtitle')}
-        backgroundImage={siteSettings.bannerImages.diyas}
+        backgroundImage={settings.bannerImages.diyas?.url}
         lang={language}
         breadcrumbs={[
           { label: t('common.homeBreadcrumb'), to: toLocalizedPath('') },
@@ -43,17 +72,36 @@ export default function AnnouncementsPage({ announcements = defaultAnnouncements
 
       <Section variant="ivory" spacing="lg">
         <Container className="space-y-8">
-          {usingDemoFallback && (
+          {showLoading ? (
             <StatusState
-              variant="info"
-              title={t('announcements.demoNoticeTitle')}
-              message={t('announcements.demoNoticeBody')}
+              variant="loading"
+              title={t('common.loadingSection')}
               lang={language}
               className="rounded-sm bg-ivory-surface border-bronze/30 heritage-card-shadow"
             />
-          )}
+          ) : showError ? (
+            <StatusState
+              variant="error"
+              title={t('common.moduleErrorTitle')}
+              message={t('common.moduleErrorMessage')}
+              actionLabel={t('common.retry')}
+              onAction={reloadPublicSite}
+              lang={language}
+              className="rounded-sm bg-ivory-surface border-bronze/30 heritage-card-shadow"
+            />
+          ) : (
+            <>
+              {usingDemoFallback && (
+                <StatusState
+                  variant="info"
+                  title={t('announcements.demoNoticeTitle')}
+                  message={t('announcements.demoNoticeBody')}
+                  lang={language}
+                  className="rounded-sm bg-ivory-surface border-bronze/30 heritage-card-shadow"
+                />
+              )}
 
-          {displayItems.length === 0 ? (
+              {displayItems.length === 0 ? (
             <StatusState
               variant="empty"
               title={t('announcements.emptyTitle')}
@@ -242,6 +290,8 @@ export default function AnnouncementsPage({ announcements = defaultAnnouncements
                 </div>
               )}
             </div>
+          )}
+            </>
           )}
         </Container>
       </Section>

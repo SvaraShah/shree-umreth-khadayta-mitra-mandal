@@ -133,7 +133,10 @@ export default function AdminAccountPage() {
 
   const roleDisplay = admin?.role?.displayName
     ? resolveField(admin.role.displayName)
-    : { text: admin?.role?.name || '', resolvedLang: language };
+    : {
+        text: typeof admin?.role?.name === 'string' ? admin.role.name : '',
+        resolvedLang: language,
+      };
 
   const formattedLastLogin = formatLoginTimestamp(admin?.lastLoginAt, language);
 
@@ -305,11 +308,13 @@ export default function AdminAccountPage() {
                   {t('adminAuth.account.permissionsLabel')}
                 </dt>
                 <dd className="mt-2 flex flex-wrap gap-1.5">
-                  {permissions.map((perm) => (
-                    <Badge key={perm} variant="outline" className="text-[11px]">
-                      {perm}
-                    </Badge>
-                  ))}
+                  {permissions
+                    .filter((perm) => typeof perm === 'string')
+                    .map((perm) => (
+                      <Badge key={perm} variant="outline" className="text-[11px]">
+                        {perm}
+                      </Badge>
+                    ))}
                 </dd>
               </div>
             </dl>

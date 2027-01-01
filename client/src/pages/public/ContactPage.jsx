@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CommunityCtaSection } from '../../components/common/CommunityCtaSection.jsx';
 import { PageBanner } from '../../components/common/PageBanner.jsx';
+import { SeoHead } from '../../components/common/SeoHead.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { Card } from '../../components/ui/Card.jsx';
 import { Container } from '../../components/ui/Container.jsx';
@@ -8,7 +9,7 @@ import { Section } from '../../components/ui/Section.jsx';
 import { SectionHeading } from '../../components/ui/SectionHeading.jsx';
 import { StatusState } from '../../components/ui/StatusState.jsx';
 import { useLanguage } from '../../context/LanguageContext.jsx';
-import { siteSettings } from '../../data/content/mandalContent.js';
+import { usePublicSite } from '../../context/PublicSiteContext.jsx';
 import {
   INITIAL_ENQUIRY_VALUES,
   submitEnquiry as defaultSubmitEnquiry,
@@ -18,16 +19,17 @@ import { cn } from '../../utils/cn.js';
 
 export default function ContactPage({ onSubmitEnquiry = defaultSubmitEnquiry }) {
   const { language, isGujarati, t, resolveField, toLocalizedPath } = useLanguage();
+  const { settings } = usePublicSite();
   const [values, setValues] = useState(INITIAL_ENQUIRY_VALUES);
   const [errors, setErrors] = useState({});
   const [submitState, setSubmitState] = useState('idle');
   const [serverFeedback, setServerFeedback] = useState(null);
   const [receiptId, setReceiptId] = useState(null);
 
-  const address = resolveField(siteSettings.contact.address);
-  const phone = resolveField(siteSettings.contact.phone);
-  const email = resolveField(siteSettings.contact.email);
-  const officeHours = resolveField(siteSettings.contact.officeHours);
+  const address = resolveField(settings.contact.address);
+  const phone = resolveField(settings.contact.phone);
+  const email = resolveField(settings.contact.email);
+  const officeHours = resolveField(settings.contact.officeHours);
   const isSubmitting = submitState === 'submitting';
 
   const handleChange = (event) => {
@@ -90,10 +92,15 @@ export default function ContactPage({ onSubmitEnquiry = defaultSubmitEnquiry }) 
 
   return (
     <>
+      <SeoHead
+        title={t('contact.title')}
+        description={t('contact.subtitle')}
+        ogImageUrl={settings.bannerImages.diyas?.url || undefined}
+      />
       <PageBanner
         title={t('contact.title')}
         subtitle={t('contact.subtitle')}
-        backgroundImage={siteSettings.bannerImages.diyas}
+        backgroundImage={settings.bannerImages.diyas?.url}
         lang={language}
         breadcrumbs={[
           { label: t('common.homeBreadcrumb'), to: toLocalizedPath('') },
@@ -212,9 +219,9 @@ export default function ContactPage({ onSubmitEnquiry = defaultSubmitEnquiry }) 
                 >
                   {t('contact.socialLabel')}
                 </h2>
-                {siteSettings.contact.socialLinks.length > 0 ? (
+                {settings.contact.socialLinks.length > 0 ? (
                   <ul className="flex flex-wrap gap-3 text-sm">
-                    {siteSettings.contact.socialLinks.map((social) => (
+                    {settings.contact.socialLinks.map((social) => (
                       <li key={social.url || social.label}>
                         <a
                           href={social.url}
@@ -247,9 +254,9 @@ export default function ContactPage({ onSubmitEnquiry = defaultSubmitEnquiry }) 
                 >
                   {t('contact.mapTitle')}
                 </h2>
-                {siteSettings.contact.googleMapsUrl ? (
+                {settings.contact.googleMapsUrl ? (
                   <a
-                    href={siteSettings.contact.googleMapsUrl}
+                    href={settings.contact.googleMapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-block text-sm font-medium text-burgundy underline underline-offset-4 hover:text-burgundy-dark"

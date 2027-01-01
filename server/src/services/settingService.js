@@ -1,4 +1,4 @@
-import { Setting } from '../models/Setting.js';
+import { HOMEPAGE_SECTION_KEYS, Setting } from '../models/Setting.js';
 import { ApiError } from '../utils/ApiError.js';
 import { runWithTransaction } from '../utils/dbTransaction.js';
 import { recordActivity } from './activityLogService.js';
@@ -57,7 +57,83 @@ const PUBLIC_FALLBACK_SETTINGS = Object.freeze({
     googleMapsUrl: null,
     socialLinks: [],
   },
+  homepage: {
+    heroEyebrow: { en: '', gu: '' },
+    heroTitle: { en: '', gu: '' },
+    heroSubtitle: { en: '', gu: '' },
+    heroPrimaryCtaLabel: { en: '', gu: '' },
+    heroSecondaryCtaLabel: { en: '', gu: '' },
+    introEyebrow: { en: '', gu: '' },
+    introTitle: { en: '', gu: '' },
+    introDescription: { en: '', gu: '' },
+    valuesEyebrow: { en: '', gu: '' },
+    valuesTitle: { en: '', gu: '' },
+    valuesDescription: { en: '', gu: '' },
+    sectionsVisibility: {
+      leadership: true,
+      events: true,
+      announcements: true,
+      gallery: true,
+      contactSummary: true,
+    },
+    sectionOrder: [...HOMEPAGE_SECTION_KEYS],
+  },
+  seo: {
+    defaultMetaTitle: { en: '', gu: '' },
+    defaultMetaDescription: { en: '', gu: '' },
+    keywords: { en: '', gu: '' },
+    ogImage: {
+      url: null,
+      alt: { en: '', gu: '' },
+    },
+  },
 });
+
+function serializeHomepageSection(homepage) {
+  const src = homepage || {};
+  const vis = src.sectionsVisibility || {};
+  const rawOrder = Array.isArray(src.sectionOrder) ? src.sectionOrder : [];
+  const validOrder = rawOrder.filter((key) => HOMEPAGE_SECTION_KEYS.includes(key));
+  for (const key of HOMEPAGE_SECTION_KEYS) {
+    if (!validOrder.includes(key)) {
+      validOrder.push(key);
+    }
+  }
+
+  return {
+    heroEyebrow: { en: src.heroEyebrow?.en ?? '', gu: src.heroEyebrow?.gu ?? '' },
+    heroTitle: { en: src.heroTitle?.en ?? '', gu: src.heroTitle?.gu ?? '' },
+    heroSubtitle: { en: src.heroSubtitle?.en ?? '', gu: src.heroSubtitle?.gu ?? '' },
+    heroPrimaryCtaLabel: {
+      en: src.heroPrimaryCtaLabel?.en ?? '',
+      gu: src.heroPrimaryCtaLabel?.gu ?? '',
+    },
+    heroSecondaryCtaLabel: {
+      en: src.heroSecondaryCtaLabel?.en ?? '',
+      gu: src.heroSecondaryCtaLabel?.gu ?? '',
+    },
+    introEyebrow: { en: src.introEyebrow?.en ?? '', gu: src.introEyebrow?.gu ?? '' },
+    introTitle: { en: src.introTitle?.en ?? '', gu: src.introTitle?.gu ?? '' },
+    introDescription: {
+      en: src.introDescription?.en ?? '',
+      gu: src.introDescription?.gu ?? '',
+    },
+    valuesEyebrow: { en: src.valuesEyebrow?.en ?? '', gu: src.valuesEyebrow?.gu ?? '' },
+    valuesTitle: { en: src.valuesTitle?.en ?? '', gu: src.valuesTitle?.gu ?? '' },
+    valuesDescription: {
+      en: src.valuesDescription?.en ?? '',
+      gu: src.valuesDescription?.gu ?? '',
+    },
+    sectionsVisibility: {
+      leadership: vis.leadership !== false,
+      events: vis.events !== false,
+      announcements: vis.announcements !== false,
+      gallery: vis.gallery !== false,
+      contactSummary: vis.contactSummary !== false,
+    },
+    sectionOrder: validOrder,
+  };
+}
 
 function isVerifiedBilingualValue(field) {
   if (!field || typeof field !== 'object') {
@@ -159,6 +235,25 @@ export function serializePublicSettings(settings) {
           }))
         : [],
     },
+    homepage: serializeHomepageSection(settings.homepage),
+    seo: {
+      defaultMetaTitle: {
+        en: settings.seo?.defaultMetaTitle?.en ?? '',
+        gu: settings.seo?.defaultMetaTitle?.gu ?? '',
+      },
+      defaultMetaDescription: {
+        en: settings.seo?.defaultMetaDescription?.en ?? '',
+        gu: settings.seo?.defaultMetaDescription?.gu ?? '',
+      },
+      keywords: {
+        en: settings.seo?.keywords?.en ?? '',
+        gu: settings.seo?.keywords?.gu ?? '',
+      },
+      ogImage: serializePublicMediaSlot(
+        settings.seo?.ogImage,
+        PUBLIC_FALLBACK_SETTINGS.seo.ogImage
+      ),
+    },
   };
 }
 
@@ -217,6 +312,22 @@ export function serializeAdminSettings(settings) {
             url: link.url,
           }))
         : [],
+    },
+    homepage: serializeHomepageSection(settings.homepage),
+    seo: {
+      defaultMetaTitle: {
+        en: settings.seo?.defaultMetaTitle?.en ?? '',
+        gu: settings.seo?.defaultMetaTitle?.gu ?? '',
+      },
+      defaultMetaDescription: {
+        en: settings.seo?.defaultMetaDescription?.en ?? '',
+        gu: settings.seo?.defaultMetaDescription?.gu ?? '',
+      },
+      keywords: {
+        en: settings.seo?.keywords?.en ?? '',
+        gu: settings.seo?.keywords?.gu ?? '',
+      },
+      ogImage: serializeAdminMediaSlot(settings.seo?.ogImage),
     },
     updatedBy: updatedByObj,
     createdAt: settings.createdAt || null,
@@ -440,6 +551,93 @@ export async function updateSiteSettings({
           fields.contact.socialLinksPatch
         );
         updatedFields.push('contact.socialLinks');
+      }
+    }
+
+    if (fields.homepage) {
+      settingsDoc.homepage ??= {};
+      const homepageTextKeys = [
+        'heroEyebrow',
+        'heroTitle',
+        'heroSubtitle',
+        'heroPrimaryCtaLabel',
+        'heroSecondaryCtaLabel',
+        'introEyebrow',
+        'introTitle',
+        'introDescription',
+        'valuesEyebrow',
+        'valuesTitle',
+        'valuesDescription',
+      ];
+      for (const hKey of homepageTextKeys) {
+        if (fields.homepage[hKey] !== undefined) {
+          settingsDoc.homepage[hKey] ??= {};
+          applyBilingualPatch(
+            settingsDoc.homepage[hKey],
+            fields.homepage[hKey],
+            `homepage.${hKey}`,
+            updatedFields
+          );
+        }
+      }
+      if (fields.homepage.sectionsVisibility) {
+        settingsDoc.homepage.sectionsVisibility ??= {};
+        for (const key of HOMEPAGE_SECTION_KEYS) {
+          if (fields.homepage.sectionsVisibility[key] !== undefined) {
+            settingsDoc.homepage.sectionsVisibility[key] =
+              fields.homepage.sectionsVisibility[key];
+            updatedFields.push(`homepage.sectionsVisibility.${key}`);
+          }
+        }
+      }
+      if (fields.homepage.sectionOrder !== undefined) {
+        const order = [...fields.homepage.sectionOrder];
+        for (const key of HOMEPAGE_SECTION_KEYS) {
+          if (!order.includes(key)) order.push(key);
+        }
+        settingsDoc.homepage.sectionOrder = order;
+        updatedFields.push('homepage.sectionOrder');
+      }
+    }
+
+    if (fields.seo) {
+      settingsDoc.seo ??= {};
+      if (fields.seo.defaultMetaTitle) {
+        settingsDoc.seo.defaultMetaTitle ??= {};
+        applyBilingualPatch(
+          settingsDoc.seo.defaultMetaTitle,
+          fields.seo.defaultMetaTitle,
+          'seo.defaultMetaTitle',
+          updatedFields
+        );
+      }
+      if (fields.seo.defaultMetaDescription) {
+        settingsDoc.seo.defaultMetaDescription ??= {};
+        applyBilingualPatch(
+          settingsDoc.seo.defaultMetaDescription,
+          fields.seo.defaultMetaDescription,
+          'seo.defaultMetaDescription',
+          updatedFields
+        );
+      }
+      if (fields.seo.keywords) {
+        settingsDoc.seo.keywords ??= {};
+        applyBilingualPatch(
+          settingsDoc.seo.keywords,
+          fields.seo.keywords,
+          'seo.keywords',
+          updatedFields
+        );
+      }
+      if (fields.seo.ogImage) {
+        settingsDoc.seo.ogImage ??= { url: null, publicId: null, alt: {} };
+        settingsDoc.seo.ogImage.alt ??= {};
+        applyMediaSlotPatch(
+          settingsDoc.seo.ogImage,
+          fields.seo.ogImage,
+          'seo.ogImage',
+          updatedFields
+        );
       }
     }
 

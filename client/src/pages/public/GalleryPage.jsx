@@ -1,29 +1,47 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CommunityCtaSection } from '../../components/common/CommunityCtaSection.jsx';
 import { PageBanner } from '../../components/common/PageBanner.jsx';
 import { ResponsiveImage } from '../../components/common/ResponsiveImage.jsx';
+import { SeoHead } from '../../components/common/SeoHead.jsx';
 import { GalleryLightbox } from '../../components/gallery/GalleryLightbox.jsx';
 import { Badge } from '../../components/ui/Badge.jsx';
 import { Card } from '../../components/ui/Card.jsx';
 import { Container } from '../../components/ui/Container.jsx';
 import { Section } from '../../components/ui/Section.jsx';
+import { StatusState } from '../../components/ui/StatusState.jsx';
 import { useLanguage } from '../../context/LanguageContext.jsx';
+import { usePublicSite } from '../../context/PublicSiteContext.jsx';
 import {
   galleryAlbums as defaultAlbums,
   galleryImages as defaultImages,
-  siteSettings,
 } from '../../data/content/mandalContent.js';
 import { cn } from '../../utils/cn.js';
 
 export default function GalleryPage({
-  albums = defaultAlbums,
-  images = defaultImages,
+  albums: albumsProp,
+  images: imagesProp,
 }) {
   const { language, isGujarati, t, resolveField, toLocalizedPath } = useLanguage();
+  const { settings, galleryData, moduleStates, reloadPublicSite } = usePublicSite();
+  const isManagedByContext = albumsProp === undefined && imagesProp === undefined;
+  const showLoading = isManagedByContext && moduleStates.gallery === 'loading';
+  const showError = isManagedByContext && moduleStates.gallery === 'error';
+
+  const albums =
+    albumsProp !== undefined
+      ? albumsProp
+      : galleryData.albums.length > 0
+        ? galleryData.albums
+        : defaultAlbums;
+  const images =
+    imagesProp !== undefined
+      ? imagesProp
+      : galleryData.images.length > 0
+        ? galleryData.images
+        : defaultImages;
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialAlbum = searchParams.get('album') || 'all';
-  const [selectedAlbumId, setSelectedAlbumId] = useState(initialAlbum);
+  const rawAlbumParam = searchParams.get('album') || 'all';
   const [lightboxIndex, setLightboxIndex] = useState(null);
 
   const publishedAlbums = useMemo(
@@ -36,6 +54,12 @@ export default function GalleryPage({
     [publishedAlbums]
   );
 
+  const selectedAlbumId = rawAlbumParam;
+
+  useEffect(() => {
+    setLightboxIndex(null);
+  }, [rawAlbumParam]);
+
   const visiblePhotos = useMemo(() => {
     const publishedImages = images
       .filter((img) => img && publishedAlbumIds.has(img.albumId))
@@ -46,7 +70,6 @@ export default function GalleryPage({
   }, [images, publishedAlbumIds, selectedAlbumId]);
 
   const handleSelectAlbum = (albumId) => {
-    setSelectedAlbumId(albumId);
     setLightboxIndex(null);
     if (albumId === 'all') {
       setSearchParams({});
@@ -55,12 +78,33 @@ export default function GalleryPage({
     }
   };
 
+  const selectedAlbum =
+    selectedAlbumId !== 'all'
+      ? publishedAlbums.find((album) => album._id === selectedAlbumId) || null
+      : null;
+  const seoTitle = selectedAlbum
+    ? `${resolveField(selectedAlbum.title, '').text || t('gallery.title')} · ${t('gallery.title')}`
+    : t('gallery.title');
+  const seoDescription =
+    (selectedAlbum &&
+      resolveField(selectedAlbum.description, '').text) ||
+    t('gallery.subtitle');
+  const seoOgImage =
+    selectedAlbum?.coverImage?.url ||
+    settings.bannerImages.diyas?.url ||
+    undefined;
+
   return (
     <>
+      <SeoHead
+        title={seoTitle}
+        description={seoDescription}
+        ogImageUrl={seoOgImage}
+      />
       <PageBanner
         title={t('gallery.title')}
         subtitle={t('gallery.subtitle')}
-        backgroundImage={siteSettings.bannerImages.diyas}
+        backgroundImage={settings.bannerImages.diyas?.url}
         lang={language}
         breadcrumbs={[
           { label: t('common.homeBreadcrumb'), to: toLocalizedPath('') },
@@ -70,7 +114,26 @@ export default function GalleryPage({
 
       <Section variant="ivory" spacing="lg">
         <Container>
-          {publishedAlbums.length > 0 && (
+          {showLoading ? (
+            <StatusState
+              variant="loading"
+              title={t('common.loadingSection')}
+              lang={language}
+              className="mx-auto max-w-4xl rounded-sm border-bronze/30 bg-ivory-surface heritage-card-shadow"
+            />
+          ) : showError ? (
+            <StatusState
+              variant="error"
+              title={t('common.moduleErrorTitle')}
+              message={t('common.moduleErrorMessage')}
+              actionLabel={t('common.retry')}
+              onAction={reloadPublicSite}
+              lang={language}
+              className="mx-auto max-w-4xl rounded-sm border-bronze/30 bg-ivory-surface heritage-card-shadow"
+            />
+          ) : (
+            <>
+              {publishedAlbums.length > 0 && (
             <div className="mb-8 flex flex-wrap items-center justify-center gap-2.5 border-b border-bronze/25 pb-6">
               <button
                 type="button"
@@ -217,6 +280,8 @@ export default function GalleryPage({
                 );
               })}
             </div>
+          )}
+            </>
           )}
         </Container>
       </Section>

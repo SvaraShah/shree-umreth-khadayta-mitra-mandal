@@ -1,19 +1,29 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext.jsx';
-import { siteSettings } from '../../data/content/mandalContent.js';
+import { usePublicSite } from '../../context/PublicSiteContext.jsx';
 import { PUBLIC_NAV_ITEMS } from '../../data/navigation.js';
 import { cn } from '../../utils/cn.js';
 import { LanguageSwitcher } from '../common/LanguageSwitcher.jsx';
 import { OfficialLogoSlot } from '../common/OfficialLogoSlot.jsx';
 import { Container } from '../ui/Container.jsx';
 
+import { DEFAULT_MANDAL_NAME } from '../../utils/publicSiteNormalizers.js';
+
 /**
  * Sticky heritage ivory navigation header with official logo lockup,
  * deep burgundy active indicators, EN/Gujarati pill switcher, and responsive drawer.
  */
 export function Header() {
-  const { language, isGujarati, t, toLocalizedPath } = useLanguage();
+  const { language, isGujarati, t, resolveField, toLocalizedPath } = useLanguage();
+  const { settings } = usePublicSite();
+  const logoAlt = resolveField(settings.officialLogo?.alt, '').text || t('brand.name');
+  const resolvedMandalName = resolveField(settings.mandalName, '').text;
+  const defaultLocalizedMandalName =
+    language === 'gu' ? DEFAULT_MANDAL_NAME.gu : DEFAULT_MANDAL_NAME.en;
+  const usesCustomMandalName =
+    Boolean(resolvedMandalName) &&
+    resolvedMandalName !== defaultLocalizedMandalName;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -61,27 +71,40 @@ export function Header() {
             className="flex min-w-0 items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-burgundy"
           >
             <OfficialLogoSlot
-              logoSrc={siteSettings.officialLogoUrl}
-              alt={t('brand.name')}
+              logoSrc={settings.officialLogo?.url}
+              alt={logoAlt}
               size="md"
             />
             <div className="min-w-0">
-              <p
-                className={cn(
-                  'truncate font-heading text-base font-semibold leading-tight text-burgundy-dark sm:text-[17px]',
-                  isGujarati && 'font-gujarati-heading leading-snug'
-                )}
-              >
-                {t('brand.headerTop')}
-              </p>
-              <p
-                className={cn(
-                  'truncate font-heading text-sm font-semibold leading-tight text-burgundy-dark sm:text-[16px]',
-                  isGujarati && 'font-gujarati-heading leading-snug'
-                )}
-              >
-                {t('brand.headerBottom')}
-              </p>
+              {usesCustomMandalName ? (
+                <p
+                  className={cn(
+                    'truncate font-heading text-base font-semibold leading-snug text-burgundy-dark sm:text-[17px]',
+                    isGujarati && 'font-gujarati-heading leading-snug'
+                  )}
+                >
+                  {resolvedMandalName}
+                </p>
+              ) : (
+                <>
+                  <p
+                    className={cn(
+                      'truncate font-heading text-base font-semibold leading-tight text-burgundy-dark sm:text-[17px]',
+                      isGujarati && 'font-gujarati-heading leading-snug'
+                    )}
+                  >
+                    {t('brand.headerTop')}
+                  </p>
+                  <p
+                    className={cn(
+                      'truncate font-heading text-sm font-semibold leading-tight text-burgundy-dark sm:text-[16px]',
+                      isGujarati && 'font-gujarati-heading leading-snug'
+                    )}
+                  >
+                    {t('brand.headerBottom')}
+                  </p>
+                </>
+              )}
             </div>
           </Link>
 

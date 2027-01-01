@@ -27,6 +27,14 @@ export function isValidHttpUrl(value) {
   }
 }
 
+export const HOMEPAGE_SECTION_KEYS = Object.freeze([
+  'leadership',
+  'events',
+  'announcements',
+  'gallery',
+  'contactSummary',
+]);
+
 function nullableHttpUrlField() {
   return {
     type: String,
@@ -162,6 +170,81 @@ const settingSchema = new mongoose.Schema(
           validator: (links) => Array.isArray(links) && links.length <= 10,
           message: 'Cannot store more than 10 social links.',
         },
+      },
+    },
+    homepage: {
+      heroEyebrow: {
+        en: { type: String, default: '', trim: true, maxlength: 80 },
+        gu: { type: String, default: '', trim: true, maxlength: 120 },
+      },
+      heroTitle: {
+        en: { type: String, default: '', trim: true, maxlength: 160 },
+        gu: { type: String, default: '', trim: true, maxlength: 240 },
+      },
+      heroSubtitle: {
+        en: { type: String, default: '', trim: true, maxlength: 300 },
+        gu: { type: String, default: '', trim: true, maxlength: 450 },
+      },
+      heroPrimaryCtaLabel: {
+        en: { type: String, default: '', trim: true, maxlength: 60 },
+        gu: { type: String, default: '', trim: true, maxlength: 90 },
+      },
+      heroSecondaryCtaLabel: {
+        en: { type: String, default: '', trim: true, maxlength: 60 },
+        gu: { type: String, default: '', trim: true, maxlength: 90 },
+      },
+      introEyebrow: {
+        en: { type: String, default: '', trim: true, maxlength: 80 },
+        gu: { type: String, default: '', trim: true, maxlength: 120 },
+      },
+      introTitle: {
+        en: { type: String, default: '', trim: true, maxlength: 160 },
+        gu: { type: String, default: '', trim: true, maxlength: 240 },
+      },
+      introDescription: {
+        en: { type: String, default: '', trim: true, maxlength: 1500 },
+        gu: { type: String, default: '', trim: true, maxlength: 2250 },
+      },
+      valuesEyebrow: {
+        en: { type: String, default: '', trim: true, maxlength: 80 },
+        gu: { type: String, default: '', trim: true, maxlength: 120 },
+      },
+      valuesTitle: {
+        en: { type: String, default: '', trim: true, maxlength: 160 },
+        gu: { type: String, default: '', trim: true, maxlength: 240 },
+      },
+      valuesDescription: {
+        en: { type: String, default: '', trim: true, maxlength: 300 },
+        gu: { type: String, default: '', trim: true, maxlength: 450 },
+      },
+      sectionsVisibility: {
+        leadership: { type: Boolean, default: true },
+        events: { type: Boolean, default: true },
+        announcements: { type: Boolean, default: true },
+        gallery: { type: Boolean, default: true },
+        contactSummary: { type: Boolean, default: true },
+      },
+      sectionOrder: {
+        type: [String],
+        default: () => [...HOMEPAGE_SECTION_KEYS],
+      },
+    },
+    seo: {
+      defaultMetaTitle: {
+        en: { type: String, default: '', trim: true, maxlength: 160 },
+        gu: { type: String, default: '', trim: true, maxlength: 240 },
+      },
+      defaultMetaDescription: {
+        en: { type: String, default: '', trim: true, maxlength: 320 },
+        gu: { type: String, default: '', trim: true, maxlength: 480 },
+      },
+      keywords: {
+        en: { type: String, default: '', trim: true, maxlength: 300 },
+        gu: { type: String, default: '', trim: true, maxlength: 450 },
+      },
+      ogImage: {
+        type: mediaSlotSchema,
+        default: () => ({}),
       },
     },
     updatedBy: {

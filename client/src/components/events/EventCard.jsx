@@ -1,6 +1,10 @@
 import { useLanguage } from '../../context/LanguageContext.jsx';
+import { usePublicSite } from '../../context/PublicSiteContext.jsx';
 import { cn } from '../../utils/cn.js';
-import { formatDisplayDate } from '../../utils/eventsAdapter.js';
+import {
+  findPublishedAlbumForEvent,
+  formatDisplayDate,
+} from '../../utils/eventsAdapter.js';
 import { ResponsiveImage } from '../common/ResponsiveImage.jsx';
 import { Badge } from '../ui/Badge.jsx';
 import { ButtonLink } from '../ui/Button.jsx';
@@ -10,8 +14,12 @@ import { Card } from '../ui/Card.jsx';
  * Editorial event card supporting both published CMS events and clearly labeled
  * illustrative demonstration records.
  */
-export function EventCard({ event, isUpcoming = true }) {
+export function EventCard({ event, isUpcoming = true, albums: albumsProp }) {
   const { language, isGujarati, t, resolveField, toLocalizedPath } = useLanguage();
+  const { galleryData } = usePublicSite();
+  const albums = albumsProp !== undefined ? albumsProp : galleryData.albums || [];
+  const linkedAlbum = findPublishedAlbumForEvent(event, albums);
+  const linkedAlbumId = linkedAlbum?._id || linkedAlbum?.id || null;
   const title = resolveField(event.title);
   const venue = resolveField(event.venue);
   const description = resolveField(event.summary || event.description);
@@ -100,9 +108,9 @@ export function EventCard({ event, isUpcoming = true }) {
             {t('common.viewDetails')} &rarr;
           </ButtonLink>
 
-          {event.albumId && (
+          {linkedAlbumId && (
             <ButtonLink
-              to={toLocalizedPath(`/gallery?album=${encodeURIComponent(event.albumId)}`)}
+              to={toLocalizedPath(`/gallery?album=${encodeURIComponent(linkedAlbumId)}`)}
               variant="ivoryOutline"
               size="sm"
               className={cn('rounded-sm', isGujarati && 'font-gujarati-body tracking-normal')}

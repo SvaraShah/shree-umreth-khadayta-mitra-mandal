@@ -1,5 +1,5 @@
 import { useLanguage } from '../../context/LanguageContext.jsx';
-import { siteSettings } from '../../data/content/mandalContent.js';
+import { usePublicSite } from '../../context/PublicSiteContext.jsx';
 import { cn } from '../../utils/cn.js';
 import { ButtonLink } from '../ui/Button.jsx';
 import { Container } from '../ui/Container.jsx';
@@ -9,8 +9,18 @@ import { Container } from '../ui/Container.jsx';
  * warm ivory scrim readability overlay, non-misleading heritage photography, and burgundy CTA hierarchy.
  */
 export function HomeHero() {
-  const { language, isGujarati, t, toLocalizedPath } = useLanguage();
-  const hasHeroPhoto = Boolean(siteSettings.heroImageUrl);
+  const { language, isGujarati, t, resolveField, toLocalizedPath } = useLanguage();
+  const { settings } = usePublicSite();
+  const homepage = settings.homepage || {};
+  const heroUrl = settings.heroBanner?.url;
+  const heroAlt = resolveField(settings.heroBanner?.alt, '').text || t('home.hero.imageAlt');
+  const heroEyebrow = resolveField(homepage.heroEyebrow, '').text || t('home.hero.eyebrow');
+  const heroTitle = resolveField(homepage.heroTitle, '').text || t('home.hero.title');
+  const heroSubtitle = resolveField(homepage.heroSubtitle, '').text || t('home.hero.subtitle');
+  const primaryCta = resolveField(homepage.heroPrimaryCtaLabel, '').text || t('home.hero.primaryCta');
+  const secondaryCta =
+    resolveField(homepage.heroSecondaryCtaLabel, '').text || t('home.hero.secondaryCta');
+  const hasHeroPhoto = Boolean(heroUrl);
   const highlights = t('home.hero.highlights');
 
   return (
@@ -21,8 +31,8 @@ export function HomeHero() {
     >
       {hasHeroPhoto && (
         <img
-          src={siteSettings.heroImageUrl}
-          alt={t('home.hero.imageAlt')}
+          src={heroUrl}
+          alt={heroAlt}
           width={1600}
           height={900}
           loading="eager"
@@ -49,7 +59,7 @@ export function HomeHero() {
                   : 'uppercase tracking-[0.22em]'
               )}
             >
-              {t('home.hero.eyebrow')}
+              {heroEyebrow}
             </p>
           </div>
 
@@ -60,7 +70,7 @@ export function HomeHero() {
               isGujarati && 'font-gujarati-heading leading-snug tracking-normal'
             )}
           >
-            {t('home.hero.title')}
+            {heroTitle}
           </h1>
 
           {Array.isArray(highlights) && highlights.length > 0 && (
@@ -90,7 +100,7 @@ export function HomeHero() {
               isGujarati ? 'font-gujarati-body leading-loose' : ''
             )}
           >
-            {t('home.hero.subtitle')}
+            {heroSubtitle}
           </p>
 
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5 md:justify-start">
@@ -103,7 +113,7 @@ export function HomeHero() {
                 isGujarati && 'font-gujarati-body tracking-normal'
               )}
             >
-              {t('home.hero.primaryCta')} &rarr;
+              {primaryCta} &rarr;
             </ButtonLink>
             <ButtonLink
               to={toLocalizedPath('/presidents')}
@@ -114,7 +124,7 @@ export function HomeHero() {
                 isGujarati && 'font-gujarati-body tracking-normal'
               )}
             >
-              {t('home.hero.secondaryCta')}
+              {secondaryCta}
             </ButtonLink>
           </div>
         </div>

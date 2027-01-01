@@ -23,6 +23,7 @@ const AnnouncementDetailPage = lazy(() =>
   import('../pages/public/AnnouncementDetailPage.jsx')
 );
 const ContactPage = lazy(() => import('../pages/public/ContactPage.jsx'));
+const CustomPage = lazy(() => import('../pages/public/CustomPage.jsx'));
 const NotFoundPage = lazy(() => import('../pages/public/NotFoundPage.jsx'));
 const FoundationStatusPage = lazy(() => import('../pages/FoundationStatusPage.jsx'));
 
@@ -34,8 +35,44 @@ const AdminAccountPage = lazy(() => import('../pages/admin/AdminAccountPage.jsx'
 const AdminDashboardPage = lazy(() =>
   import('../pages/admin/AdminDashboardPage.jsx')
 );
-const AdminModulePlaceholderPage = lazy(() =>
-  import('../pages/admin/AdminModulePlaceholderPage.jsx')
+const AdminPagesListPage = lazy(() =>
+  import('../pages/admin/AdminPagesListPage.jsx')
+);
+const AdminPageEditorPage = lazy(() =>
+  import('../pages/admin/AdminPageEditorPage.jsx')
+);
+const AdminEnquiriesListPage = lazy(() =>
+  import('../pages/admin/AdminEnquiriesListPage.jsx')
+);
+const AdminEnquiryDetailPage = lazy(() =>
+  import('../pages/admin/AdminEnquiryDetailPage.jsx')
+);
+const AdminSettingsPage = lazy(() =>
+  import('../pages/admin/AdminSettingsPage.jsx')
+);
+const AdminUsersPage = lazy(() =>
+  import('../pages/admin/AdminUsersPage.jsx')
+);
+const AdminActivityLogsPage = lazy(() =>
+  import('../pages/admin/AdminActivityLogsPage.jsx')
+);
+const AdminMediaLibraryPage = lazy(() =>
+  import('../pages/admin/AdminMediaLibraryPage.jsx')
+);
+const AdminPresidentsPage = lazy(() =>
+  import('../pages/admin/AdminPresidentsPage.jsx')
+);
+const AdminCommitteePage = lazy(() =>
+  import('../pages/admin/AdminCommitteePage.jsx')
+);
+const AdminGalleryPage = lazy(() =>
+  import('../pages/admin/AdminGalleryPage.jsx')
+);
+const AdminEventsPage = lazy(() =>
+  import('../pages/admin/AdminEventsPage.jsx')
+);
+const AdminAnnouncementsPage = lazy(() =>
+  import('../pages/admin/AdminAnnouncementsPage.jsx')
 );
 const AdminNotFoundPage = lazy(() =>
   import('../pages/admin/AdminNotFoundPage.jsx')
@@ -56,6 +93,7 @@ const PUBLIC_CHILD_ROUTES = [
     element: <AnnouncementDetailPage />,
   },
   { key: 'contact', path: 'contact', element: <ContactPage /> },
+  { key: 'custom-page', path: 'pages/:slug', element: <CustomPage /> },
   { key: 'not-found', path: '*', element: <NotFoundPage /> },
 ];
 
@@ -130,7 +168,7 @@ export default function AppRoutes() {
                   <PermissionRoute
                     requiredPermissions={[ADMIN_PERMISSIONS.PAGES_READ]}
                   >
-                    <AdminModulePlaceholderPage moduleKey="pages" />
+                    <AdminPagesListPage />
                   </PermissionRoute>
                 }
               />
@@ -140,7 +178,7 @@ export default function AppRoutes() {
                   <PermissionRoute
                     requiredPermissions={[ADMIN_PERMISSIONS.PAGES_MANAGE]}
                   >
-                    <AdminModulePlaceholderPage moduleKey="pagesNew" />
+                    <AdminPageEditorPage key="new" />
                   </PermissionRoute>
                 }
               />
@@ -150,7 +188,67 @@ export default function AppRoutes() {
                   <PermissionRoute
                     requiredPermissions={[ADMIN_PERMISSIONS.PAGES_READ]}
                   >
-                    <AdminModulePlaceholderPage moduleKey="pagesDetail" />
+                    <AdminPageEditorPage key="edit" />
+                  </PermissionRoute>
+                }
+              />
+              <Route
+                path="media"
+                element={
+                  <PermissionRoute
+                    requiredPermissions={[ADMIN_PERMISSIONS.MEDIA_READ]}
+                  >
+                    <AdminMediaLibraryPage />
+                  </PermissionRoute>
+                }
+              />
+              <Route
+                path="presidents"
+                element={
+                  <PermissionRoute
+                    requiredPermissions={[ADMIN_PERMISSIONS.PRESIDENTS_MANAGE]}
+                  >
+                    <AdminPresidentsPage />
+                  </PermissionRoute>
+                }
+              />
+              <Route
+                path="committee"
+                element={
+                  <PermissionRoute
+                    requiredPermissions={[ADMIN_PERMISSIONS.COMMITTEE_MANAGE]}
+                  >
+                    <AdminCommitteePage />
+                  </PermissionRoute>
+                }
+              />
+              <Route
+                path="gallery"
+                element={
+                  <PermissionRoute
+                    requiredPermissions={[ADMIN_PERMISSIONS.GALLERY_MANAGE]}
+                  >
+                    <AdminGalleryPage />
+                  </PermissionRoute>
+                }
+              />
+              <Route
+                path="events"
+                element={
+                  <PermissionRoute
+                    requiredPermissions={[ADMIN_PERMISSIONS.EVENTS_MANAGE]}
+                  >
+                    <AdminEventsPage />
+                  </PermissionRoute>
+                }
+              />
+              <Route
+                path="announcements"
+                element={
+                  <PermissionRoute
+                    requiredPermissions={[ADMIN_PERMISSIONS.ANNOUNCEMENTS_MANAGE]}
+                  >
+                    <AdminAnnouncementsPage />
                   </PermissionRoute>
                 }
               />
@@ -160,7 +258,7 @@ export default function AppRoutes() {
                   <PermissionRoute
                     requiredPermissions={[ADMIN_PERMISSIONS.ENQUIRIES_READ]}
                   >
-                    <AdminModulePlaceholderPage moduleKey="enquiries" />
+                    <AdminEnquiriesListPage />
                   </PermissionRoute>
                 }
               />
@@ -170,7 +268,7 @@ export default function AppRoutes() {
                   <PermissionRoute
                     requiredPermissions={[ADMIN_PERMISSIONS.ENQUIRIES_READ]}
                   >
-                    <AdminModulePlaceholderPage moduleKey="enquiriesDetail" />
+                    <AdminEnquiryDetailPage />
                   </PermissionRoute>
                 }
               />
@@ -180,7 +278,7 @@ export default function AppRoutes() {
                   <PermissionRoute
                     requiredPermissions={[ADMIN_PERMISSIONS.SETTINGS_READ]}
                   >
-                    <AdminModulePlaceholderPage moduleKey="settings" />
+                    <AdminSettingsPage />
                   </PermissionRoute>
                 }
               />
@@ -190,7 +288,7 @@ export default function AppRoutes() {
                   <PermissionRoute
                     requiredPermissions={[ADMIN_PERMISSIONS.ADMINS_MANAGE]}
                   >
-                    <AdminModulePlaceholderPage moduleKey="admins" />
+                    <AdminUsersPage />
                   </PermissionRoute>
                 }
               />
@@ -200,7 +298,7 @@ export default function AppRoutes() {
                   <PermissionRoute
                     requiredPermissions={[ADMIN_PERMISSIONS.ACTIVITY_READ]}
                   >
-                    <AdminModulePlaceholderPage moduleKey="activityLogs" />
+                    <AdminActivityLogsPage />
                   </PermissionRoute>
                 }
               />

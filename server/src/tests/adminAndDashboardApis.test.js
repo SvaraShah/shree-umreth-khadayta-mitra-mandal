@@ -619,11 +619,17 @@ describe('Milestone 3.2A Admin Management, Onboarding, Roles, Activity Logs & Da
     });
     expect(superDash.body.data.metrics.roles.total).toBe(3);
     expect(superDash.body.data.metrics.activityLogs.total).toBeGreaterThanOrEqual(4);
-    expect(superDash.body.data.metrics.events).toBeUndefined();
-    expect(superDash.body.data.metrics.gallery).toBeUndefined();
-    expect(
-      superDash.body.data.unavailableModules.map((m) => m.key)
-    ).toContain('events');
+    expect(superDash.body.data.metrics.events).toEqual({
+      total: 0,
+      published: 0,
+      upcoming: 0,
+    });
+    expect(superDash.body.data.metrics.gallery).toEqual({
+      albums: 0,
+      publishedAlbums: 0,
+      images: 0,
+    });
+    expect(superDash.body.data.unavailableModules).toEqual([]);
 
     const contentDash = await request(app)
       .get('/api/dashboard/summary')
@@ -632,14 +638,20 @@ describe('Milestone 3.2A Admin Management, Onboarding, Roles, Activity Logs & Da
     expect(contentDash.body.data.metrics.admins).toBeUndefined();
     expect(contentDash.body.data.metrics.activityLogs).toBeUndefined();
     expect(contentDash.body.data.recentActivities).toBeUndefined();
+    expect(contentDash.body.data.metrics.presidents).toBeDefined();
+    expect(contentDash.body.data.metrics.committee).toBeDefined();
+    expect(contentDash.body.data.metrics.announcements).toBeDefined();
 
     const eventsDash = await request(app)
       .get('/api/dashboard/summary')
       .set('Authorization', `Bearer ${eventsToken}`);
     expect(eventsDash.status).toBe(200);
     expect(eventsDash.body.data.metrics.admins).toBeUndefined();
-    expect(
-      eventsDash.body.data.unavailableModules.map((m) => m.key)
-    ).toEqual(['gallery', 'events']);
+    expect(eventsDash.body.data.metrics.presidents).toBeUndefined();
+    expect(eventsDash.body.data.metrics.announcements).toBeUndefined();
+    expect(eventsDash.body.data.metrics.events).toBeDefined();
+    expect(eventsDash.body.data.metrics.gallery).toBeDefined();
+    expect(eventsDash.body.data.metrics.media).toBeDefined();
+    expect(eventsDash.body.data.unavailableModules).toEqual([]);
   });
 });

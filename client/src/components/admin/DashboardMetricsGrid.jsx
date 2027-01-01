@@ -32,13 +32,34 @@ export function DashboardMetricsGrid({
   const showActivity =
     hasPermission(ADMIN_PERMISSIONS.ACTIVITY_READ) &&
     Boolean(metrics.activityLogs);
+  const showMedia =
+    hasPermission(ADMIN_PERMISSIONS.MEDIA_READ) && Boolean(metrics.media);
+  const showPresidents =
+    hasPermission(ADMIN_PERMISSIONS.PRESIDENTS_MANAGE) &&
+    Boolean(metrics.presidents);
+  const showCommittee =
+    hasPermission(ADMIN_PERMISSIONS.COMMITTEE_MANAGE) &&
+    Boolean(metrics.committee);
+  const showGallery =
+    hasPermission(ADMIN_PERMISSIONS.GALLERY_MANAGE) && Boolean(metrics.gallery);
+  const showEvents =
+    hasPermission(ADMIN_PERMISSIONS.EVENTS_MANAGE) && Boolean(metrics.events);
+  const showAnnouncements =
+    hasPermission(ADMIN_PERMISSIONS.ANNOUNCEMENTS_MANAGE) &&
+    Boolean(metrics.announcements);
 
   if (
     !showPages &&
     !showEnquiries &&
     !showAdmins &&
     !showSettings &&
-    !showActivity
+    !showActivity &&
+    !showMedia &&
+    !showPresidents &&
+    !showCommittee &&
+    !showGallery &&
+    !showEvents &&
+    !showAnnouncements
   ) {
     return null;
   }
@@ -356,6 +377,250 @@ export function DashboardMetricsGrid({
             <p className="border-t border-bronze/20 pt-3 text-xs text-charcoal/75">
               {t('adminPortal.dashboard.metricsCards.activityLogs.retentionNote')}
             </p>
+          </Card>
+        )}
+
+        {showPresidents && (
+          <Card
+            variant="default"
+            padding="md"
+            className="flex flex-col justify-between space-y-4 rounded-sm border-bronze/30 border-t-3 border-t-burgundy bg-ivory-surface heritage-card-shadow"
+          >
+            <div>
+              <div className="flex items-start justify-between gap-2">
+                <h3
+                  className={cn(
+                    'font-heading text-xl font-semibold text-charcoal',
+                    isGujarati && 'font-gujarati-heading'
+                  )}
+                >
+                  {t('adminPortal.dashboard.metricsCards.presidents.title')}
+                </h3>
+                <Badge variant="default" lang={language}>
+                  {t('adminPortal.dashboard.metricsCards.presidents.totalLabel')}
+                </Badge>
+              </div>
+              <p className="mt-2 font-heading text-4xl font-semibold text-burgundy-dark">
+                {metrics.presidents.tenures ?? 0}
+              </p>
+            </div>
+            <dl className="grid grid-cols-2 gap-x-4 border-t border-bronze/20 pt-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-charcoal/75">
+                  {t('adminPortal.dashboard.metricsCards.presidents.profilesLabel')}
+                </dt>
+                <dd className="font-semibold text-charcoal">
+                  {metrics.presidents.persons ?? 0}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-charcoal/75">
+                  {t('adminPortal.dashboard.metricsCards.presidents.publishedLabel')}
+                </dt>
+                <dd className="font-semibold text-charcoal">
+                  {metrics.presidents.publishedTenures ?? 0}
+                </dd>
+              </div>
+            </dl>
+          </Card>
+        )}
+
+        {showCommittee && (
+          <Card
+            variant="default"
+            padding="md"
+            className="flex flex-col justify-between space-y-4 rounded-sm border-bronze/30 border-t-3 border-t-bronze bg-ivory-surface heritage-card-shadow"
+          >
+            <div>
+              <div className="flex items-start justify-between gap-2">
+                <h3
+                  className={cn(
+                    'font-heading text-xl font-semibold text-charcoal',
+                    isGujarati && 'font-gujarati-heading'
+                  )}
+                >
+                  {t('adminPortal.dashboard.metricsCards.committee.title')}
+                </h3>
+                <Badge variant="default" lang={language}>
+                  {t('adminPortal.dashboard.metricsCards.committee.totalLabel')}
+                </Badge>
+              </div>
+              <p className="mt-2 font-heading text-4xl font-semibold text-burgundy-dark">
+                {metrics.committee.memberships ?? 0}
+              </p>
+            </div>
+            <dl className="grid grid-cols-2 gap-x-4 border-t border-bronze/20 pt-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-charcoal/75">
+                  {t('adminPortal.dashboard.metricsCards.committee.termsLabel')}
+                </dt>
+                <dd className="font-semibold text-charcoal">
+                  {metrics.committee.terms ?? 0}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-charcoal/75">
+                  {t('adminPortal.dashboard.metricsCards.committee.publishedLabel')}
+                </dt>
+                <dd className="font-semibold text-charcoal">
+                  {metrics.committee.publishedMemberships ?? 0}
+                </dd>
+              </div>
+            </dl>
+          </Card>
+        )}
+
+        {showGallery && (
+          <Card
+            variant="default"
+            padding="md"
+            className="flex flex-col justify-between space-y-4 rounded-sm border-bronze/30 border-t-3 border-t-burgundy bg-ivory-surface heritage-card-shadow"
+          >
+            <div>
+              <div className="flex items-start justify-between gap-2">
+                <h3
+                  className={cn(
+                    'font-heading text-xl font-semibold text-charcoal',
+                    isGujarati && 'font-gujarati-heading'
+                  )}
+                >
+                  {t('adminPortal.dashboard.metricsCards.gallery.title')}
+                </h3>
+                <Badge variant="default" lang={language}>
+                  {t('adminPortal.dashboard.metricsCards.gallery.totalLabel')}
+                </Badge>
+              </div>
+              <p className="mt-2 font-heading text-4xl font-semibold text-burgundy-dark">
+                {metrics.gallery.albums ?? 0}
+              </p>
+            </div>
+            <dl className="grid grid-cols-2 gap-x-4 border-t border-bronze/20 pt-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-charcoal/75">
+                  {t('adminPortal.dashboard.metricsCards.gallery.publishedAlbumsLabel')}
+                </dt>
+                <dd className="font-semibold text-charcoal">
+                  {metrics.gallery.publishedAlbums ?? 0}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-charcoal/75">
+                  {t('adminPortal.dashboard.metricsCards.gallery.photosLabel')}
+                </dt>
+                <dd className="font-semibold text-charcoal">
+                  {metrics.gallery.images ?? 0}
+                </dd>
+              </div>
+            </dl>
+          </Card>
+        )}
+
+        {showEvents && (
+          <Card
+            variant="default"
+            padding="md"
+            className="flex flex-col justify-between space-y-4 rounded-sm border-bronze/30 border-t-3 border-t-burgundy bg-ivory-surface heritage-card-shadow"
+          >
+            <div>
+              <div className="flex items-start justify-between gap-2">
+                <h3
+                  className={cn(
+                    'font-heading text-xl font-semibold text-charcoal',
+                    isGujarati && 'font-gujarati-heading'
+                  )}
+                >
+                  {t('adminPortal.dashboard.metricsCards.events.title')}
+                </h3>
+                <Badge variant="default" lang={language}>
+                  {t('adminPortal.dashboard.metricsCards.events.totalLabel')}
+                </Badge>
+              </div>
+              <p className="mt-2 font-heading text-4xl font-semibold text-burgundy-dark">
+                {metrics.events.total ?? 0}
+              </p>
+            </div>
+            <dl className="grid grid-cols-2 gap-x-4 border-t border-bronze/20 pt-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-charcoal/75">
+                  {t('adminPortal.dashboard.metricsCards.events.publishedLabel')}
+                </dt>
+                <dd className="font-semibold text-charcoal">
+                  {metrics.events.published ?? 0}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-charcoal/75">
+                  {t('adminPortal.dashboard.metricsCards.events.upcomingLabel')}
+                </dt>
+                <dd className="font-semibold text-charcoal">
+                  {metrics.events.upcoming ?? 0}
+                </dd>
+              </div>
+            </dl>
+          </Card>
+        )}
+
+        {showAnnouncements && (
+          <Card
+            variant="default"
+            padding="md"
+            className="flex flex-col justify-between space-y-4 rounded-sm border-bronze/30 border-t-3 border-t-bronze bg-ivory-surface heritage-card-shadow"
+          >
+            <div>
+              <div className="flex items-start justify-between gap-2">
+                <h3
+                  className={cn(
+                    'font-heading text-xl font-semibold text-charcoal',
+                    isGujarati && 'font-gujarati-heading'
+                  )}
+                >
+                  {t('adminPortal.dashboard.metricsCards.announcements.title')}
+                </h3>
+                <Badge variant="default" lang={language}>
+                  {t('adminPortal.dashboard.metricsCards.announcements.totalLabel')}
+                </Badge>
+              </div>
+              <p className="mt-2 font-heading text-4xl font-semibold text-burgundy-dark">
+                {metrics.announcements.total ?? 0}
+              </p>
+            </div>
+            <dl className="grid grid-cols-1 border-t border-bronze/20 pt-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-charcoal/75">
+                  {t('adminPortal.dashboard.metricsCards.announcements.publishedLabel')}
+                </dt>
+                <dd className="font-semibold text-charcoal">
+                  {metrics.announcements.published ?? 0}
+                </dd>
+              </div>
+            </dl>
+          </Card>
+        )}
+
+        {showMedia && (
+          <Card
+            variant="default"
+            padding="md"
+            className="flex flex-col justify-between space-y-4 rounded-sm border-bronze/30 border-t-3 border-t-bronze bg-ivory-surface heritage-card-shadow"
+          >
+            <div>
+              <div className="flex items-start justify-between gap-2">
+                <h3
+                  className={cn(
+                    'font-heading text-xl font-semibold text-charcoal',
+                    isGujarati && 'font-gujarati-heading'
+                  )}
+                >
+                  {t('adminPortal.dashboard.metricsCards.media.title')}
+                </h3>
+                <Badge variant="default" lang={language}>
+                  {t('adminPortal.dashboard.metricsCards.media.totalLabel')}
+                </Badge>
+              </div>
+              <p className="mt-2 font-heading text-4xl font-semibold text-burgundy-dark">
+                {metrics.media.total ?? 0}
+              </p>
+            </div>
           </Card>
         )}
       </div>

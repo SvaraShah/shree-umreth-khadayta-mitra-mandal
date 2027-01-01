@@ -107,6 +107,23 @@ export function serializePublicPage(page) {
       gu: page.values?.gu ?? '',
     },
     initiatives: serializeInitiatives(page.initiatives),
+    seo: {
+      metaTitle: {
+        en: page.seo?.metaTitle?.en ?? '',
+        gu: page.seo?.metaTitle?.gu ?? '',
+      },
+      metaDescription: {
+        en: page.seo?.metaDescription?.en ?? '',
+        gu: page.seo?.metaDescription?.gu ?? '',
+      },
+      ogImage: {
+        url: page.seo?.ogImage?.url ?? null,
+        alt: {
+          en: page.seo?.ogImage?.alt?.en ?? '',
+          gu: page.seo?.ogImage?.alt?.gu ?? '',
+        },
+      },
+    },
     publishedAt: page.publishedAt || null,
   };
 }
@@ -150,6 +167,24 @@ export function serializeAdminPage(page) {
       gu: page.values?.gu ?? '',
     },
     initiatives: serializeInitiatives(page.initiatives),
+    seo: {
+      metaTitle: {
+        en: page.seo?.metaTitle?.en ?? '',
+        gu: page.seo?.metaTitle?.gu ?? '',
+      },
+      metaDescription: {
+        en: page.seo?.metaDescription?.en ?? '',
+        gu: page.seo?.metaDescription?.gu ?? '',
+      },
+      ogImage: {
+        url: page.seo?.ogImage?.url ?? null,
+        publicId: page.seo?.ogImage?.publicId ?? null,
+        alt: {
+          en: page.seo?.ogImage?.alt?.en ?? '',
+          gu: page.seo?.ogImage?.alt?.gu ?? '',
+        },
+      },
+    },
     isSystem: Boolean(page.isSystem),
     isDeleted: Boolean(page.isDeleted),
     deletedAt: page.deletedAt || null,
@@ -171,6 +206,11 @@ function ensureNestedBilingualObjects(pageDoc) {
   pageDoc.vision ??= {};
   pageDoc.mission ??= {};
   pageDoc.values ??= {};
+  pageDoc.seo ??= {};
+  pageDoc.seo.metaTitle ??= {};
+  pageDoc.seo.metaDescription ??= {};
+  pageDoc.seo.ogImage ??= { url: null, publicId: null, alt: {} };
+  pageDoc.seo.ogImage.alt ??= {};
 }
 
 function applyBilingualPatch(targetObj, patchObj, prefix, updatedFields) {
@@ -372,6 +412,24 @@ export async function createPage({ payload, actorAdmin, ipAddress = '' }) {
               gu: payload.values?.gu ?? '',
             },
             initiatives: normalizeInitiativesInput(payload.initiatives),
+            seo: {
+              metaTitle: {
+                en: payload.seo?.metaTitle?.en ?? '',
+                gu: payload.seo?.metaTitle?.gu ?? '',
+              },
+              metaDescription: {
+                en: payload.seo?.metaDescription?.en ?? '',
+                gu: payload.seo?.metaDescription?.gu ?? '',
+              },
+              ogImage: {
+                url: payload.seo?.ogImage?.url ?? null,
+                publicId: payload.seo?.ogImage?.publicId ?? null,
+                alt: {
+                  en: payload.seo?.ogImage?.alt?.en ?? '',
+                  gu: payload.seo?.ogImage?.alt?.gu ?? '',
+                },
+              },
+            },
             isSystem: normalizedSlug === 'about',
             isDeleted: false,
             deletedAt: null,
@@ -521,6 +579,43 @@ export async function updatePage({
       if (fields.initiatives !== undefined) {
         pageDoc.initiatives = normalizeInitiativesInput(fields.initiatives);
         updatedFields.push('initiatives');
+      }
+
+      if (fields.seo) {
+        if (fields.seo.metaTitle) {
+          applyBilingualPatch(
+            pageDoc.seo.metaTitle,
+            fields.seo.metaTitle,
+            'seo.metaTitle',
+            updatedFields
+          );
+        }
+        if (fields.seo.metaDescription) {
+          applyBilingualPatch(
+            pageDoc.seo.metaDescription,
+            fields.seo.metaDescription,
+            'seo.metaDescription',
+            updatedFields
+          );
+        }
+        if (fields.seo.ogImage) {
+          if (fields.seo.ogImage.url !== undefined) {
+            pageDoc.seo.ogImage.url = fields.seo.ogImage.url;
+            updatedFields.push('seo.ogImage.url');
+          }
+          if (fields.seo.ogImage.publicId !== undefined) {
+            pageDoc.seo.ogImage.publicId = fields.seo.ogImage.publicId;
+            updatedFields.push('seo.ogImage.publicId');
+          }
+          if (fields.seo.ogImage.alt) {
+            applyBilingualPatch(
+              pageDoc.seo.ogImage.alt,
+              fields.seo.ogImage.alt,
+              'seo.ogImage.alt',
+              updatedFields
+            );
+          }
+        }
       }
 
       if (fields.status !== undefined) {

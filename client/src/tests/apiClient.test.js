@@ -491,4 +491,52 @@ describe('API Client Authentication, Normalization & Refresh Concurrency', () =>
     expect(onSessionCleared).not.toHaveBeenCalled();
     expect(protectedCalls).toBe(1);
   });
+
+  it('does not trigger /auth/refresh or clear session when /auth/change-password rejects 401 for wrong current password', async () => {
+    let refreshCalls = 0;
+    let changePasswordCalls = 0;
+    const onSessionCleared = vi.fn();
+
+    registerAuthBridge({
+      getAccessToken: () => 'valid-jwt-token',
+      getSessionEpoch: () => 5,
+      onSessionCleared,
+    });
+
+    apiClient.defaults.adapter = async (config) => {
+      if (normalizeRelativeApiPath(config.url) === '/auth/refresh') {
+        refreshCalls += 1;
+        return {
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          data: { success: true, data: { accessToken: 'new-jwt', admin: { id: 'a1' } } },
+        };
+      }
+      if (normalizeRelativeApiPath(config.url) === '/auth/change-password') {
+        changePasswordCalls += 1;
+        throw createAxiosError({
+          config,
+          status: 401,
+          data: { success: false, message: 'Current password is incorrect.' },
+        });
+      }
+      throw new Error(`Unexpected request: ${config.url}`);
+    };
+
+    await expect(
+      apiClient.patch('/auth/change-password', {
+        currentPassword: 'WrongPassword!1',
+        newPassword: 'NewStrongPassword!123',
+      })
+    ).rejects.toMatchObject({
+      status: 401,
+      message: 'Current password is incorrect.',
+    });
+
+    expect(changePasswordCalls).toBe(1);
+    expect(refreshCalls).toBe(0);
+    expect(onSessionCleared).not.toHaveBeenCalled();
+  });
 });

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isValidHttpUrl } from '../models/Setting.js';
+import { HOMEPAGE_SECTION_KEYS, isValidHttpUrl } from '../models/Setting.js';
 
 function hasControlCharacters(value) {
   for (let i = 0; i < value.length; i += 1) {
@@ -214,6 +214,65 @@ const contactPatchSchema = z
     }
   );
 
+const homepageVisibilityPatchSchema = z
+  .object({
+    leadership: z.boolean().optional(),
+    events: z.boolean().optional(),
+    announcements: z.boolean().optional(),
+    gallery: z.boolean().optional(),
+    contactSummary: z.boolean().optional(),
+  })
+  .strict()
+  .refine(
+    (obj) =>
+      obj.leadership !== undefined ||
+      obj.events !== undefined ||
+      obj.announcements !== undefined ||
+      obj.gallery !== undefined ||
+      obj.contactSummary !== undefined,
+    { message: 'At least one section visibility flag must be provided.' }
+  );
+
+const homepagePatchSchema = z
+  .object({
+    heroEyebrow: bilingualStringPatchSchema(80, 120, 'homepage.heroEyebrow').optional(),
+    heroTitle: bilingualStringPatchSchema(160, 240, 'homepage.heroTitle').optional(),
+    heroSubtitle: bilingualStringPatchSchema(300, 450, 'homepage.heroSubtitle').optional(),
+    heroPrimaryCtaLabel: bilingualStringPatchSchema(60, 90, 'homepage.heroPrimaryCtaLabel').optional(),
+    heroSecondaryCtaLabel: bilingualStringPatchSchema(60, 90, 'homepage.heroSecondaryCtaLabel').optional(),
+    introEyebrow: bilingualStringPatchSchema(80, 120, 'homepage.introEyebrow').optional(),
+    introTitle: bilingualStringPatchSchema(160, 240, 'homepage.introTitle').optional(),
+    introDescription: bilingualStringPatchSchema(1500, 2250, 'homepage.introDescription').optional(),
+    valuesEyebrow: bilingualStringPatchSchema(80, 120, 'homepage.valuesEyebrow').optional(),
+    valuesTitle: bilingualStringPatchSchema(160, 240, 'homepage.valuesTitle').optional(),
+    valuesDescription: bilingualStringPatchSchema(300, 450, 'homepage.valuesDescription').optional(),
+    sectionsVisibility: homepageVisibilityPatchSchema.optional(),
+    sectionOrder: z
+      .array(z.enum(HOMEPAGE_SECTION_KEYS))
+      .min(1)
+      .max(HOMEPAGE_SECTION_KEYS.length)
+      .refine((arr) => new Set(arr).size === arr.length, {
+        message: 'sectionOrder must not contain duplicate section keys.',
+      })
+      .optional(),
+  })
+  .strict()
+  .refine((obj) => Object.keys(obj).length > 0, {
+    message: 'At least one homepage property must be provided.',
+  });
+
+const seoPatchSchema = z
+  .object({
+    defaultMetaTitle: bilingualStringPatchSchema(160, 240, 'seo.defaultMetaTitle').optional(),
+    defaultMetaDescription: bilingualStringPatchSchema(320, 480, 'seo.defaultMetaDescription').optional(),
+    keywords: bilingualStringPatchSchema(300, 450, 'seo.keywords').optional(),
+    ogImage: mediaSlotPatchSchema('seo.ogImage').optional(),
+  })
+  .strict()
+  .refine((obj) => Object.keys(obj).length > 0, {
+    message: 'At least one SEO property must be provided.',
+  });
+
 export const updateSettingsSchema = z
   .object({
     expectedVersion: z
@@ -233,6 +292,8 @@ export const updateSettingsSchema = z
     aboutImage: mediaSlotPatchSchema('aboutImage').optional(),
     bannerImages: bannerImagesPatchSchema.optional(),
     contact: contactPatchSchema.optional(),
+    homepage: homepagePatchSchema.optional(),
+    seo: seoPatchSchema.optional(),
   })
   .strict()
   .refine(
@@ -244,7 +305,9 @@ export const updateSettingsSchema = z
       data.heroBanner !== undefined ||
       data.aboutImage !== undefined ||
       data.bannerImages !== undefined ||
-      data.contact !== undefined,
+      data.contact !== undefined ||
+      data.homepage !== undefined ||
+      data.seo !== undefined,
     {
       message: 'At least one settings field is required for update.',
     }

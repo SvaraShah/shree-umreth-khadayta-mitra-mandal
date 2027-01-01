@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext.jsx';
-import { siteSettings } from '../../data/content/mandalContent.js';
+import { usePublicSite } from '../../context/PublicSiteContext.jsx';
 import { PUBLIC_NAV_ITEMS } from '../../data/navigation.js';
 import { cn } from '../../utils/cn.js';
 import { LanguageSwitcher } from '../common/LanguageSwitcher.jsx';
@@ -14,11 +14,18 @@ import { Container } from '../ui/Container.jsx';
  */
 export function Footer() {
   const { isGujarati, t, resolveField, toLocalizedPath } = useLanguage();
-  const address = resolveField(siteSettings.contact.address);
-  const email = resolveField(siteSettings.contact.email);
-  const phone = resolveField(siteSettings.contact.phone);
-  const socialLinks = Array.isArray(siteSettings.contact.socialLinks)
-    ? siteSettings.contact.socialLinks.filter((item) => item?.url && item?.label)
+  const { settings } = usePublicSite();
+  const address = resolveField(settings.contact.address);
+  const email = resolveField(settings.contact.email);
+  const phone = resolveField(settings.contact.phone);
+  const logoAlt = resolveField(settings.officialLogo?.alt, '').text || t('brand.name');
+  const mandalName = resolveField(settings.mandalName, '').text || t('brand.name');
+  const tagline = resolveField(settings.tagline, '').text || t('brand.tagline');
+  const heroSubtitle =
+    resolveField(settings.homepage?.heroSubtitle, '').text ||
+    t('home.hero.subtitle');
+  const socialLinks = Array.isArray(settings.contact.socialLinks)
+    ? settings.contact.socialLinks.filter((item) => item?.url && item?.label)
     : [];
 
   const primaryLinks = PUBLIC_NAV_ITEMS.slice(0, 4);
@@ -31,8 +38,8 @@ export function Footer() {
           <div className="space-y-4">
             <div className="flex items-start gap-3">
               <OfficialLogoSlot
-                logoSrc={siteSettings.officialLogoUrl}
-                alt={t('brand.name')}
+                logoSrc={settings.officialLogo?.url}
+                alt={logoAlt}
                 size="md"
                 variant="dark"
               />
@@ -43,7 +50,7 @@ export function Footer() {
                     isGujarati && 'font-gujarati-heading'
                   )}
                 >
-                  {t('brand.name')}
+                  {mandalName}
                 </p>
                 <p
                   className={cn(
@@ -51,7 +58,7 @@ export function Footer() {
                     isGujarati && 'font-gujarati-body'
                   )}
                 >
-                  {t('brand.tagline')}
+                  {tagline}
                 </p>
               </div>
             </div>
@@ -61,7 +68,7 @@ export function Footer() {
                 isGujarati && 'font-gujarati-body leading-loose'
               )}
             >
-              {t('home.hero.subtitle')}
+              {heroSubtitle}
             </p>
           </div>
 
@@ -193,7 +200,7 @@ export function Footer() {
 
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-ivory/20 pt-6 text-xs text-sandstone/85 sm:flex-row sm:items-center">
           <p className={cn(isGujarati && 'font-gujarati-body')}>
-            &copy; {new Date().getFullYear()} {t('brand.copyright')}
+            &copy; {new Date().getFullYear()} {mandalName}. {t('brand.copyrightSuffix')}
           </p>
           <Link
             to="/system-status"

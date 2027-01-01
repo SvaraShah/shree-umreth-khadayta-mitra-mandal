@@ -97,7 +97,13 @@ describe('Milestone 3.1 Password Reset, RBAC, Super Admin Guard, Audit Logs & Se
       .get('/api/auth/me')
       .set('Authorization', `Bearer ${eventsLogin.body.data.accessToken}`);
     expect(eventsMe.status).toBe(200);
-    expect(eventsMe.body.data.admin.role.permissions).toEqual(['dashboard:view']);
+    expect(eventsMe.body.data.admin.role.permissions).toEqual([
+      'dashboard:view',
+      'media:read',
+      'media:manage',
+      'events:manage',
+      'gallery:manage',
+    ]);
   });
 
   it('completes end-to-end password reset, revokes existing sessions, and rejects token reuse', async () => {

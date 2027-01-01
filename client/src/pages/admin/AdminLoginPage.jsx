@@ -144,6 +144,10 @@ export default function AdminLoginPage() {
         setServerError(t('adminAuth.errors.invalidCredentials'));
       } else if (httpStatus === 400) {
         setServerError(error?.message || t('adminAuth.errors.validationSummary'));
+      } else if (typeof httpStatus === 'number' && httpStatus >= 500) {
+        setServerError(error?.message || t('adminAuth.errors.serverError'));
+      } else if (typeof httpStatus === 'number') {
+        setServerError(error?.message || t('adminAuth.errors.serverError'));
       } else {
         setServerError(t('adminAuth.errors.networkFailure'));
       }

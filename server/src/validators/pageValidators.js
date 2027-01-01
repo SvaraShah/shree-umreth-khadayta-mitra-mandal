@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PAGE_STATUSES, SLUG_REGEX } from '../models/Page.js';
+import { isValidHttpUrl } from '../models/Setting.js';
 
 const OBJECT_ID_REGEX = /^[a-fA-F0-9]{24}$/;
 
@@ -182,6 +183,49 @@ export const listPagesQuerySchema = z
   })
   .strict();
 
+const pageSeoOgImageSchema = z
+  .object({
+    url: z
+      .union([
+        z
+          .string()
+          .trim()
+          .min(1)
+          .max(1000)
+          .refine(isValidHttpUrl, {
+            message: 'OG image URL must use http or https protocol.',
+          }),
+        z.null(),
+      ])
+      .optional(),
+    publicId: z
+      .union([
+        safeTrimmedString({ min: 1, max: 300, label: 'seo.ogImage.publicId' }),
+        z.null(),
+      ])
+      .optional(),
+    alt: bilingualPatchSchema(200, 300, 'seo.ogImage.alt').optional(),
+  })
+  .strict()
+  .refine(
+    (obj) =>
+      obj.url !== undefined ||
+      obj.publicId !== undefined ||
+      obj.alt !== undefined,
+    { message: 'At least one seo.ogImage property must be provided.' }
+  );
+
+const pageSeoPatchSchema = z
+  .object({
+    metaTitle: bilingualPatchSchema(160, 240, 'seo.metaTitle').optional(),
+    metaDescription: bilingualPatchSchema(320, 480, 'seo.metaDescription').optional(),
+    ogImage: pageSeoOgImageSchema.optional(),
+  })
+  .strict()
+  .refine((obj) => Object.keys(obj).length > 0, {
+    message: 'At least one seo property must be provided.',
+  });
+
 export const createPageSchema = z
   .object({
     slug: slugSchema,
@@ -216,6 +260,7 @@ export const createPageSchema = z
     mission: bilingualPatchSchema(2000, 3000, 'mission').optional(),
     values: bilingualPatchSchema(1000, 1500, 'values').optional(),
     initiatives: initiativesArraySchema.optional(),
+    seo: pageSeoPatchSchema.optional(),
   })
   .strict();
 
@@ -241,6 +286,7 @@ export const updatePageSchema = z
     mission: bilingualPatchSchema(2000, 3000, 'mission').optional(),
     values: bilingualPatchSchema(1000, 1500, 'values').optional(),
     initiatives: initiativesArraySchema.optional(),
+    seo: pageSeoPatchSchema.optional(),
   })
   .strict()
   .refine(
@@ -255,7 +301,8 @@ export const updatePageSchema = z
       data.vision !== undefined ||
       data.mission !== undefined ||
       data.values !== undefined ||
-      data.initiatives !== undefined,
+      data.initiatives !== undefined ||
+      data.seo !== undefined,
     {
       message: 'At least one page field is required for update.',
     }

@@ -50,6 +50,60 @@ export function DashboardQuickActions({
     });
   }
 
+  if (hasPermission(ADMIN_PERMISSIONS.MEDIA_READ)) {
+    actions.push({
+      key: 'media',
+      to: '/admin/media',
+      label: t('adminPortal.dashboard.quickActions.items.media.label'),
+      desc: t('adminPortal.dashboard.quickActions.items.media.desc'),
+    });
+  }
+
+  if (hasPermission(ADMIN_PERMISSIONS.PRESIDENTS_MANAGE)) {
+    actions.push({
+      key: 'presidents',
+      to: '/admin/presidents',
+      label: t('adminPortal.dashboard.quickActions.items.presidents.label'),
+      desc: t('adminPortal.dashboard.quickActions.items.presidents.desc'),
+    });
+  }
+
+  if (hasPermission(ADMIN_PERMISSIONS.COMMITTEE_MANAGE)) {
+    actions.push({
+      key: 'committee',
+      to: '/admin/committee',
+      label: t('adminPortal.dashboard.quickActions.items.committee.label'),
+      desc: t('adminPortal.dashboard.quickActions.items.committee.desc'),
+    });
+  }
+
+  if (hasPermission(ADMIN_PERMISSIONS.GALLERY_MANAGE)) {
+    actions.push({
+      key: 'gallery',
+      to: '/admin/gallery',
+      label: t('adminPortal.dashboard.quickActions.items.gallery.label'),
+      desc: t('adminPortal.dashboard.quickActions.items.gallery.desc'),
+    });
+  }
+
+  if (hasPermission(ADMIN_PERMISSIONS.EVENTS_MANAGE)) {
+    actions.push({
+      key: 'events',
+      to: '/admin/events',
+      label: t('adminPortal.dashboard.quickActions.items.events.label'),
+      desc: t('adminPortal.dashboard.quickActions.items.events.desc'),
+    });
+  }
+
+  if (hasPermission(ADMIN_PERMISSIONS.ANNOUNCEMENTS_MANAGE)) {
+    actions.push({
+      key: 'announcements',
+      to: '/admin/announcements',
+      label: t('adminPortal.dashboard.quickActions.items.announcements.label'),
+      desc: t('adminPortal.dashboard.quickActions.items.announcements.desc'),
+    });
+  }
+
   if (hasPermission(ADMIN_PERMISSIONS.ADMINS_MANAGE)) {
     actions.push({
       key: 'admins',

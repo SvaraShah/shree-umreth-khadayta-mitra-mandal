@@ -1,32 +1,55 @@
 import { CommunityCtaSection } from '../../components/common/CommunityCtaSection.jsx';
 import { PageBanner } from '../../components/common/PageBanner.jsx';
+import { SeoHead } from '../../components/common/SeoHead.jsx';
 import { PresidentCard } from '../../components/leadership/PresidentCard.jsx';
 import { Container } from '../../components/ui/Container.jsx';
 import { Section } from '../../components/ui/Section.jsx';
 import { SectionHeading } from '../../components/ui/SectionHeading.jsx';
 import { StatusState } from '../../components/ui/StatusState.jsx';
 import { useLanguage } from '../../context/LanguageContext.jsx';
+import { usePublicSite } from '../../context/PublicSiteContext.jsx';
 import {
   getPublishedPresidentsData,
   persons as defaultPersons,
   presidentTenures as defaultTenures,
-  siteSettings,
 } from '../../data/content/mandalContent.js';
 import { cn } from '../../utils/cn.js';
 
 export default function PresidentsPage({
-  persons = defaultPersons,
-  tenures = defaultTenures,
+  persons: propPersons,
+  tenures: propTenures,
 }) {
   const { language, isGujarati, t, toLocalizedPath } = useLanguage();
+  const { settings, presidentsData, moduleStates, reloadPublicSite } = usePublicSite();
+  const isManagedByContext = propPersons === undefined && propTenures === undefined;
+  const showLoading = isManagedByContext && moduleStates.presidents === 'loading';
+  const showError = isManagedByContext && moduleStates.presidents === 'error';
+
+  const persons =
+    propPersons !== undefined
+      ? propPersons
+      : presidentsData.persons?.length > 0
+      ? presidentsData.persons
+      : defaultPersons;
+  const tenures =
+    propTenures !== undefined
+      ? propTenures
+      : presidentsData.tenures?.length > 0
+      ? presidentsData.tenures
+      : defaultTenures;
   const { currentPresident, timeline } = getPublishedPresidentsData(persons, tenures);
 
   return (
     <>
+      <SeoHead
+        title={t('presidents.title')}
+        description={t('presidents.subtitle')}
+        ogImageUrl={settings.bannerImages.heritage?.url || undefined}
+      />
       <PageBanner
         title={t('presidents.title')}
         subtitle={t('presidents.subtitle')}
-        backgroundImage={siteSettings.bannerImages.heritage}
+        backgroundImage={settings.bannerImages.heritage?.url}
         lang={language}
         breadcrumbs={[
           { label: t('common.homeBreadcrumb'), to: toLocalizedPath('') },
@@ -45,7 +68,28 @@ export default function PresidentsPage({
             titleId="presidents-intro-heading"
           />
 
-          {timeline.length === 0 ? (
+          {showLoading ? (
+            <div className="mx-auto mt-10 max-w-3xl">
+              <StatusState
+                variant="loading"
+                title={t('common.loadingSection')}
+                lang={language}
+                className="rounded-sm bg-ivory-surface border-bronze/30 heritage-card-shadow"
+              />
+            </div>
+          ) : showError ? (
+            <div className="mx-auto mt-10 max-w-3xl">
+              <StatusState
+                variant="error"
+                title={t('common.moduleErrorTitle')}
+                message={t('common.moduleErrorMessage')}
+                actionLabel={t('common.retry')}
+                onAction={reloadPublicSite}
+                lang={language}
+                className="rounded-sm bg-ivory-surface border-bronze/30 heritage-card-shadow"
+              />
+            </div>
+          ) : timeline.length === 0 ? (
             <div className="mx-auto mt-10 max-w-3xl">
               <StatusState
                 variant="empty"

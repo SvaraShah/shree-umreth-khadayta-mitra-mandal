@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AdminErrorBoundary } from '../components/admin/AdminErrorBoundary.jsx';
 import { AdminMobileDrawer } from '../components/admin/AdminMobileDrawer.jsx';
 import { AdminSidebar } from '../components/admin/AdminSidebar.jsx';
@@ -31,6 +31,7 @@ function resolveAdminSessionNotice(noticeType, t) {
 export function AdminLayout() {
   const { language, isGujarati, t } = useLanguage();
   const { logout, sessionNotice, clearSessionNotice } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -104,7 +105,7 @@ export function AdminLayout() {
               />
             )}
 
-            <AdminErrorBoundary>
+            <AdminErrorBoundary resetKey={location.pathname}>
               <Outlet />
             </AdminErrorBoundary>
           </div>

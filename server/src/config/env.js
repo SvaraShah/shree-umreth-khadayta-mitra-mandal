@@ -177,6 +177,25 @@ function parseSmtpConfig(rawEnv, isProduction) {
   };
 }
 
+function parseCloudinaryConfig(rawEnv) {
+  const cloudName = (rawEnv.CLOUDINARY_CLOUD_NAME || '').trim();
+  const apiKey = (rawEnv.CLOUDINARY_API_KEY || '').trim();
+  const apiSecret = (rawEnv.CLOUDINARY_API_SECRET || '').trim();
+
+  const providedCount = [cloudName, apiKey, apiSecret].filter(Boolean).length;
+  if (providedCount > 0 && providedCount < 3) {
+    throw new Error(
+      'CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET must all be provided together.'
+    );
+  }
+
+  return {
+    cloudName,
+    apiKey,
+    apiSecret,
+  };
+}
+
 const parsePositiveInt = (rawValue, fallback) => {
   const parsed = Number.parseInt(String(rawValue ?? ''), 10);
   return Number.isNaN(parsed) || parsed <= 0 ? fallback : parsed;
@@ -234,6 +253,7 @@ export function createEnvConfig(rawEnv = process.env) {
     cookieSecure,
 
     smtp: parseSmtpConfig(rawEnv, isProduction),
+    cloudinary: parseCloudinaryConfig(rawEnv),
     frontendResetUrl: validateFrontendResetUrl(
       rawEnv.FRONTEND_RESET_URL,
       isProduction

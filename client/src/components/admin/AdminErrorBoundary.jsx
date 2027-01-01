@@ -7,12 +7,22 @@ import { AdminErrorFallback } from './AdminErrorFallback.jsx';
 export class AdminErrorBoundary extends Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, prevResetKey: props.resetKey };
     this.handleRetry = this.handleRetry.bind(this);
   }
 
   static getDerivedStateFromError() {
     return { hasError: true };
+  }
+
+  static getDerivedStateFromProps(props, state) {
+    if (props.resetKey !== state.prevResetKey) {
+      return {
+        hasError: false,
+        prevResetKey: props.resetKey,
+      };
+    }
+    return null;
   }
 
   handleRetry() {

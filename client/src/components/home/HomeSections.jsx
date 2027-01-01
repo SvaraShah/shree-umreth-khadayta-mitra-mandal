@@ -1,4 +1,5 @@
 import { useLanguage } from '../../context/LanguageContext.jsx';
+import { usePublicSite } from '../../context/PublicSiteContext.jsx';
 import {
   aboutPageContent,
   committeeMemberships as defaultCommitteeMemberships,
@@ -7,7 +8,6 @@ import {
   getPublishedPresidentsData,
   persons as defaultPersons,
   presidentTenures as defaultTenures,
-  siteSettings,
 } from '../../data/content/mandalContent.js';
 import { cn } from '../../utils/cn.js';
 import { ResponsiveImage } from '../common/ResponsiveImage.jsx';
@@ -57,7 +57,46 @@ function PillarIcon({ id }) {
  */
 export function HomeCommunityIntroSection() {
   const { language, isGujarati, t, resolveField, toLocalizedPath } = useLanguage();
-  const introduction = resolveField(aboutPageContent.introduction);
+  const { settings, aboutPage, aboutPageStatus } = usePublicSite();
+  const homepage = settings.homepage || {};
+  const introEyebrow =
+    resolveField(homepage.introEyebrow, '').text || t('home.intro.eyebrow');
+  const introTitle =
+    resolveField(homepage.introTitle, '').text || t('home.intro.title');
+  const customIntroDesc = resolveField(homepage.introDescription, '').text;
+  const publishedAboutIntro =
+    aboutPageStatus === 'published'
+      ? resolveField(aboutPage?.introduction, '').text
+      : '';
+  const fallbackAboutIntro =
+    aboutPageStatus === 'fallback'
+      ? resolveField(aboutPage?.introduction || aboutPageContent.introduction)
+      : null;
+
+  const isIntroLoading =
+    !customIntroDesc && aboutPageStatus === 'loading';
+  const hasCmsIntro = Boolean(customIntroDesc || publishedAboutIntro);
+  const introduction = customIntroDesc
+    ? { text: customIntroDesc, resolvedLang: language }
+    : publishedAboutIntro
+      ? {
+          text: publishedAboutIntro,
+          resolvedLang: resolveField(aboutPage?.introduction).resolvedLang,
+        }
+      : aboutPageStatus === 'unpublished'
+        ? {
+            text: t('about.pendingPublicationMessage'),
+            resolvedLang: language,
+          }
+        : fallbackAboutIntro ||
+          resolveField(aboutPageContent.introduction);
+
+  const hasCmsAboutImage = Boolean(settings.aboutImage?.isCmsUploaded);
+  const customAboutCaption = hasCmsAboutImage
+    ? resolveField(settings.aboutImage?.alt, '').text
+    : t('home.intro.imageCaption');
+  const aboutAlt =
+    resolveField(settings.aboutImage?.alt, '').text || t('home.intro.imageAlt');
 
   return (
     <Section variant="ivory" spacing="lg" className="pt-12 sm:pt-16 lg:pt-18">
@@ -66,32 +105,46 @@ export function HomeCommunityIntroSection() {
           <div className="space-y-5 lg:col-span-7">
             <div>
               <SectionHeading
-                eyebrow={t('home.intro.eyebrow')}
-                title={t('home.intro.title')}
+                eyebrow={introEyebrow}
+                title={introTitle}
                 lang={language}
                 titleId="home-intro-heading"
               />
               <div aria-hidden="true" className="mt-3 h-0.5 w-14 bg-burgundy" />
             </div>
 
-            <p
-              lang={introduction.resolvedLang}
-              className={cn(
-                'text-base leading-relaxed text-charcoal/90 sm:text-lg',
-                introduction.resolvedLang === 'gu' && 'font-gujarati-body leading-loose'
-              )}
-            >
-              {introduction.text}
-            </p>
+            {isIntroLoading ? (
+              <StatusState
+                variant="loading"
+                title={t('common.loadingSection')}
+                lang={language}
+                className="rounded-sm"
+              />
+            ) : (
+              <>
+                <p
+                  lang={introduction.resolvedLang}
+                  className={cn(
+                    'text-base leading-relaxed text-charcoal/90 sm:text-lg',
+                    introduction.resolvedLang === 'gu' &&
+                      'font-gujarati-body leading-loose'
+                  )}
+                >
+                  {introduction.text}
+                </p>
 
-            <p
-              className={cn(
-                'text-sm leading-relaxed text-charcoal/80 sm:text-base',
-                isGujarati && 'font-gujarati-body leading-loose'
-              )}
-            >
-              {t('home.intro.supportingParagraph')}
-            </p>
+                {!hasCmsIntro && aboutPageStatus === 'fallback' && (
+                  <p
+                    className={cn(
+                      'text-sm leading-relaxed text-charcoal/80 sm:text-base',
+                      isGujarati && 'font-gujarati-body leading-loose'
+                    )}
+                  >
+                    {t('home.intro.supportingParagraph')}
+                  </p>
+                )}
+              </>
+            )}
 
             <div className="pt-1">
               <ButtonLink
@@ -111,21 +164,23 @@ export function HomeCommunityIntroSection() {
           <div className="lg:col-span-5">
             <figure className="overflow-hidden rounded-sm border border-bronze/25 bg-ivory-surface p-2 heritage-card-shadow">
               <ResponsiveImage
-                src={siteSettings.aboutImageUrl}
-                alt={t('home.intro.imageAlt')}
+                src={settings.aboutImage?.url}
+                alt={aboutAlt}
                 aspect="landscape"
                 placeholderLabel={t('common.photoRequired')}
                 lang={language}
                 className="border-0"
               />
-              <figcaption
-                className={cn(
-                  'mt-2 px-1 py-0.5 text-center text-xs text-charcoal/70',
-                  isGujarati && 'font-gujarati-body'
-                )}
-              >
-                {t('home.intro.imageCaption')}
-              </figcaption>
+              {customAboutCaption && (
+                <figcaption
+                  className={cn(
+                    'mt-2 px-1 py-0.5 text-center text-xs text-charcoal/70',
+                    isGujarati && 'font-gujarati-body'
+                  )}
+                >
+                  {customAboutCaption}
+                </figcaption>
+              )}
             </figure>
           </div>
         </div>
@@ -138,16 +193,24 @@ export function HomeCommunityIntroSection() {
  * Community Values & Purpose grid showcasing four bilingual guiding pillars.
  */
 export function HomeValuesSection() {
-  const { language, isGujarati, t } = useLanguage();
+  const { language, isGujarati, t, resolveField } = useLanguage();
+  const { settings } = usePublicSite();
+  const homepage = settings.homepage || {};
+  const valuesEyebrow =
+    resolveField(homepage.valuesEyebrow, '').text || t('home.welcome.eyebrow');
+  const valuesTitle =
+    resolveField(homepage.valuesTitle, '').text || t('home.welcome.title');
+  const valuesDesc =
+    resolveField(homepage.valuesDescription, '').text || t('home.welcome.description');
   const pillars = t('home.welcome.pillars');
 
   return (
     <Section variant="sandstone" spacing="lg" bordered className="pb-12 sm:pb-14">
       <Container>
         <SectionHeading
-          eyebrow={t('home.welcome.eyebrow')}
-          title={t('home.welcome.title')}
-          description={t('home.welcome.description')}
+          eyebrow={valuesEyebrow}
+          title={valuesTitle}
+          description={valuesDesc}
           align="center"
           lang={language}
           titleId="home-values-heading"
@@ -186,10 +249,10 @@ export function HomeValuesSection() {
             ))}
         </div>
 
-        {siteSettings.decorativeImages?.skylineEtching && (
+        {settings.decorativeImages?.skylineEtching && (
           <div className="mt-10 overflow-hidden">
             <img
-              src={siteSettings.decorativeImages.skylineEtching}
+              src={settings.decorativeImages.skylineEtching}
               alt=""
               aria-hidden="true"
               width={1440}
@@ -208,12 +271,54 @@ export function HomeValuesSection() {
  * Genuine presidential and committee preview driven strictly by verified CMS records.
  */
 export function HomeLeadershipSection({
-  persons = defaultPersons,
-  tenures = defaultTenures,
-  memberships = defaultCommitteeMemberships,
-  term = defaultCommitteeTerm,
+  persons: propPersons,
+  tenures: propTenures,
+  memberships: propMemberships,
+  term: propTerm,
 }) {
   const { language, isGujarati, t, resolveField, toLocalizedPath } = useLanguage();
+  const {
+    presidentsData,
+    committeeData,
+    moduleStates,
+    reloadPublicSite,
+  } = usePublicSite();
+  const isManagedByContext =
+    propPersons === undefined &&
+    propTenures === undefined &&
+    propMemberships === undefined &&
+    propTerm === undefined;
+  const showLoading =
+    isManagedByContext &&
+    (moduleStates.presidents === 'loading' ||
+      moduleStates.committee === 'loading');
+  const showError =
+    isManagedByContext &&
+    moduleStates.presidents === 'error' &&
+    moduleStates.committee === 'error';
+
+  const persons =
+    propPersons !== undefined
+      ? propPersons
+      : presidentsData.persons?.length > 0
+      ? presidentsData.persons
+      : committeeData.persons?.length > 0
+      ? committeeData.persons
+      : defaultPersons;
+  const tenures =
+    propTenures !== undefined
+      ? propTenures
+      : presidentsData.tenures?.length > 0
+      ? presidentsData.tenures
+      : defaultTenures;
+  const memberships =
+    propMemberships !== undefined
+      ? propMemberships
+      : committeeData.members?.length > 0
+      ? committeeData.members
+      : defaultCommitteeMemberships;
+  const term =
+    propTerm !== undefined ? propTerm : committeeData.term || defaultCommitteeTerm;
   const { currentPresident, timeline } = getPublishedPresidentsData(persons, tenures);
   const { members } = getPublishedCommitteeData(persons, memberships, term);
   const spotlightTenure = currentPresident || timeline[0] || null;
@@ -250,7 +355,24 @@ export function HomeLeadershipSection({
         </div>
 
         <div className="mt-8">
-          {spotlightTenure ? (
+          {showLoading ? (
+            <StatusState
+              variant="loading"
+              title={t('common.loadingSection')}
+              lang={language}
+              className="rounded-sm"
+            />
+          ) : showError ? (
+            <StatusState
+              variant="error"
+              title={t('common.moduleErrorTitle')}
+              message={t('common.moduleErrorMessage')}
+              actionLabel={t('common.retry')}
+              onAction={reloadPublicSite}
+              lang={language}
+              className="rounded-sm"
+            />
+          ) : spotlightTenure ? (
             <Card
               variant="sandstone"
               padding="lg"

@@ -74,12 +74,46 @@ export async function submitEnquiry(values) {
 /**
  * Admin Enquiry listing service connected to GET /api/enquiries (requires enquiries:read).
  */
-export async function fetchAdminEnquiries(
-  { page = 1, limit = 5, sortBy = 'createdAt', sortOrder = 'desc' } = {},
-  { signal } = {}
-) {
+export async function fetchAdminEnquiries(params = {}, { signal } = {}) {
+  const cleanParams = {
+    page: params.page ?? 1,
+    limit: params.limit ?? 5,
+    sortBy: params.sortBy ?? 'createdAt',
+    sortOrder: params.sortOrder ?? 'desc',
+  };
+
+  if (params.status) cleanParams.status = params.status;
+  if (params.handledBy) cleanParams.handledBy = params.handledBy;
+  if (typeof params.search === 'string' && params.search.trim()) {
+    cleanParams.search = params.search.trim();
+  }
+  if (params.fromDate) cleanParams.fromDate = params.fromDate;
+  if (params.toDate) cleanParams.toDate = params.toDate;
+
   const response = await apiClient.get('/enquiries', {
-    params: { page, limit, sortBy, sortOrder },
+    params: cleanParams,
+    _allowAuthRefresh: true,
+    signal,
+  });
+  return response.data;
+}
+
+/**
+ * Fetches single enquiry detail via GET /api/enquiries/:id (requires enquiries:read).
+ */
+export async function getAdminEnquiryById(enquiryId, { signal } = {}) {
+  const response = await apiClient.get(`/enquiries/${enquiryId}`, {
+    _allowAuthRefresh: true,
+    signal,
+  });
+  return response.data;
+}
+
+/**
+ * Updates enquiry status, admin notes, or handler assignment via PATCH /api/enquiries/:id.
+ */
+export async function updateAdminEnquiry(enquiryId, payload, { signal } = {}) {
+  const response = await apiClient.patch(`/enquiries/${enquiryId}`, payload, {
     _allowAuthRefresh: true,
     signal,
   });

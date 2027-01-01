@@ -1,31 +1,25 @@
 import { PERMISSIONS, SYSTEM_ROLES } from '../constants/rbac.js';
 import { ActivityLog } from '../models/ActivityLog.js';
 import { Admin } from '../models/Admin.js';
+import { Announcement } from '../models/Announcement.js';
+import { CommitteeMembership } from '../models/CommitteeMembership.js';
+import { CommitteeTerm } from '../models/CommitteeTerm.js';
 import { Enquiry, ENQUIRY_STATUSES } from '../models/Enquiry.js';
+import { Event } from '../models/Event.js';
+import { GalleryAlbum } from '../models/GalleryAlbum.js';
+import { GalleryImage } from '../models/GalleryImage.js';
+import { MediaAsset } from '../models/MediaAsset.js';
 import { Page, PAGE_STATUSES } from '../models/Page.js';
+import { Person } from '../models/Person.js';
+import { PresidentTenure } from '../models/PresidentTenure.js';
 import { Role } from '../models/Role.js';
 import { Setting } from '../models/Setting.js';
 import { serializeActivityLog } from './activityLogService.js';
 
 const UNAVAILABLE_MODULES_BY_ROLE = Object.freeze({
-  [SYSTEM_ROLES.SUPER_ADMIN]: [
-    { key: 'presidents', label: 'Our Presidents', plannedIn: 'Phase 4' },
-    { key: 'committee', label: 'Current Committee', plannedIn: 'Phase 4' },
-    { key: 'gallery', label: 'Photo Gallery', plannedIn: 'Phase 5' },
-    { key: 'events', label: 'Events', plannedIn: 'Phase 6' },
-    { key: 'announcements', label: 'Announcements', plannedIn: 'Phase 6' },
-  ],
-  [SYSTEM_ROLES.CONTENT_ADMIN]: [
-    { key: 'presidents', label: 'Our Presidents', plannedIn: 'Phase 4' },
-    { key: 'committee', label: 'Current Committee', plannedIn: 'Phase 4' },
-    { key: 'gallery', label: 'Photo Gallery', plannedIn: 'Phase 5' },
-    { key: 'events', label: 'Events', plannedIn: 'Phase 6' },
-    { key: 'announcements', label: 'Announcements', plannedIn: 'Phase 6' },
-  ],
-  [SYSTEM_ROLES.EVENTS_GALLERY_ADMIN]: [
-    { key: 'gallery', label: 'Photo Gallery', plannedIn: 'Phase 5' },
-    { key: 'events', label: 'Events', plannedIn: 'Phase 6' },
-  ],
+  [SYSTEM_ROLES.SUPER_ADMIN]: [],
+  [SYSTEM_ROLES.CONTENT_ADMIN]: [],
+  [SYSTEM_ROLES.EVENTS_GALLERY_ADMIN]: [],
 });
 
 async function fetchAdminMetrics() {
@@ -210,6 +204,78 @@ export async function getDashboardSummary({ admin }) {
     tasks.push(
       fetchSettingsMetadata().then((settings) => {
         summary.metrics.settings = settings;
+      })
+    );
+  }
+
+  if (permissions.has(PERMISSIONS.MEDIA_READ)) {
+    tasks.push(
+      MediaAsset.countDocuments().then((total) => {
+        summary.metrics.media = { total };
+      })
+    );
+  }
+
+  if (permissions.has(PERMISSIONS.PRESIDENTS_MANAGE)) {
+    tasks.push(
+      Promise.all([
+        Person.countDocuments(),
+        PresidentTenure.countDocuments(),
+        PresidentTenure.countDocuments({ status: PAGE_STATUSES[1] }),
+      ]).then(([persons, tenures, publishedTenures]) => {
+        summary.metrics.presidents = { persons, tenures, publishedTenures };
+      })
+    );
+  }
+
+  if (permissions.has(PERMISSIONS.COMMITTEE_MANAGE)) {
+    tasks.push(
+      Promise.all([
+        CommitteeTerm.countDocuments(),
+        CommitteeMembership.countDocuments(),
+        CommitteeMembership.countDocuments({ status: PAGE_STATUSES[1] }),
+      ]).then(([terms, memberships, publishedMemberships]) => {
+        summary.metrics.committee = { terms, memberships, publishedMemberships };
+      })
+    );
+  }
+
+  if (permissions.has(PERMISSIONS.GALLERY_MANAGE)) {
+    tasks.push(
+      Promise.all([
+        GalleryAlbum.countDocuments(),
+        GalleryAlbum.countDocuments({ status: PAGE_STATUSES[1] }),
+        GalleryImage.countDocuments(),
+      ]).then(([albums, publishedAlbums, images]) => {
+        summary.metrics.gallery = { albums, publishedAlbums, images };
+      })
+    );
+  }
+
+  if (permissions.has(PERMISSIONS.EVENTS_MANAGE)) {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    tasks.push(
+      Promise.all([
+        Event.countDocuments(),
+        Event.countDocuments({ status: PAGE_STATUSES[1] }),
+        Event.countDocuments({
+          status: PAGE_STATUSES[1],
+          eventDate: { $gte: startOfToday },
+        }),
+      ]).then(([total, published, upcoming]) => {
+        summary.metrics.events = { total, published, upcoming };
+      })
+    );
+  }
+
+  if (permissions.has(PERMISSIONS.ANNOUNCEMENTS_MANAGE)) {
+    tasks.push(
+      Promise.all([
+        Announcement.countDocuments(),
+        Announcement.countDocuments({ status: PAGE_STATUSES[1] }),
+      ]).then(([total, published]) => {
+        summary.metrics.announcements = { total, published };
       })
     );
   }

@@ -76,11 +76,16 @@ export function isPublicUnauthenticatedRequest(relativePath, method = 'GET') {
   if (relativePath === '/health' && normalizedMethod === 'GET') {
     return true;
   }
-  if (relativePath === '/settings/public' && normalizedMethod === 'GET') {
-    return true;
-  }
   if (
-    relativePath.startsWith('/pages/public/') &&
+    (relativePath === '/settings/public' ||
+      relativePath === '/presidents/public' ||
+      relativePath === '/committee/public' ||
+      relativePath === '/gallery/public' ||
+      relativePath === '/events/public' ||
+      relativePath === '/announcements/public' ||
+      relativePath.startsWith('/pages/public/') ||
+      relativePath.startsWith('/events/public/') ||
+      relativePath.startsWith('/announcements/public/')) &&
     normalizedMethod === 'GET'
   ) {
     return true;
@@ -303,6 +308,10 @@ apiClient.interceptors.response.use(
 
     const requestEpoch = originalRequest?._requestEpoch ?? 0;
     const currentEpoch = authBridge.getSessionEpoch?.() ?? 0;
+    const responseMessage = String(error?.response?.data?.message || '');
+    const isIncorrectCurrentPassword =
+      relativePath === '/auth/change-password' &&
+      /current password/i.test(responseMessage);
 
     const isEligibleForRefresh =
       status === 401 &&
@@ -311,6 +320,7 @@ apiClient.interceptors.response.use(
       !originalRequest._skipAuthRefresh &&
       !REFRESH_EXCLUDED_PATHS.has(relativePath) &&
       !isPublicEndpoint &&
+      !isIncorrectCurrentPassword &&
       requestEpoch === currentEpoch &&
       Boolean(
         originalRequest._hadAccessToken || originalRequest._allowAuthRefresh

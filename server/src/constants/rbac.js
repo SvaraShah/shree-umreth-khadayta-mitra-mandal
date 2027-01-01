@@ -10,20 +10,21 @@ export const PERMISSIONS = Object.freeze({
   SETTINGS_MANAGE: 'settings:manage',
   PAGES_READ: 'pages:read',
   PAGES_MANAGE: 'pages:manage',
+  MEDIA_READ: 'media:read',
+  MEDIA_MANAGE: 'media:manage',
   ENQUIRIES_READ: 'enquiries:read',
   ENQUIRIES_MANAGE: 'enquiries:manage',
-  ADMINS_MANAGE: 'admins:manage',
-  ROLES_READ: 'roles:read',
-  ACTIVITY_READ: 'activity:read',
-});
-
-export const FUTURE_PERMISSIONS = Object.freeze({
   PRESIDENTS_MANAGE: 'presidents:manage',
   COMMITTEE_MANAGE: 'committee:manage',
   EVENTS_MANAGE: 'events:manage',
   GALLERY_MANAGE: 'gallery:manage',
   ANNOUNCEMENTS_MANAGE: 'announcements:manage',
+  ADMINS_MANAGE: 'admins:manage',
+  ROLES_READ: 'roles:read',
+  ACTIVITY_READ: 'activity:read',
 });
+
+export const FUTURE_PERMISSIONS = Object.freeze({});
 
 export const ALL_PHASE3_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
@@ -55,8 +56,15 @@ export const ROLE_DEFINITIONS = Object.freeze([
       PERMISSIONS.DASHBOARD_VIEW,
       PERMISSIONS.PAGES_READ,
       PERMISSIONS.PAGES_MANAGE,
+      PERMISSIONS.MEDIA_READ,
+      PERMISSIONS.MEDIA_MANAGE,
       PERMISSIONS.ENQUIRIES_READ,
       PERMISSIONS.ENQUIRIES_MANAGE,
+      PERMISSIONS.PRESIDENTS_MANAGE,
+      PERMISSIONS.COMMITTEE_MANAGE,
+      PERMISSIONS.EVENTS_MANAGE,
+      PERMISSIONS.GALLERY_MANAGE,
+      PERMISSIONS.ANNOUNCEMENTS_MANAGE,
     ],
     isSystem: true,
   },
@@ -67,10 +75,16 @@ export const ROLE_DEFINITIONS = Object.freeze([
       gu: 'કાર્યક્રમ અને ગેલેરી એડમિન',
     },
     description: {
-      en: 'Authenticated access to scoped dashboard; events and gallery management modules unlock in Phases 5–6.',
-      gu: 'મર્યાદિત ડેશબોર્ડની પહોંચ; કાર્યક્રમો અને ગેલેરી સંચાલન મોડ્યુલ્સ Phase 5–6 માં ઉપલબ્ધ થશે.',
+      en: 'Manages events, gallery albums, and community photographs within authorized scope.',
+      gu: 'અધિકૃત મર્યાદામાં કાર્યક્રમો, ગેલેરી આલ્બમ્સ અને સામાજિક તસવીરોનું સંચાલન કરે છે.',
     },
-    permissions: [PERMISSIONS.DASHBOARD_VIEW],
+    permissions: [
+      PERMISSIONS.DASHBOARD_VIEW,
+      PERMISSIONS.MEDIA_READ,
+      PERMISSIONS.MEDIA_MANAGE,
+      PERMISSIONS.EVENTS_MANAGE,
+      PERMISSIONS.GALLERY_MANAGE,
+    ],
     isSystem: true,
   },
 ]);
